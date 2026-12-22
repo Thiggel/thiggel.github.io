@@ -4,7 +4,7 @@ const Z = phone ? 2.15 : 1.48, X = [[-5.4, 0], [-3.6, 1.8], [-3.6, 0], [-3.6, -1
 const E = { 0: [1, 2, 3], 1: [4, 5], 2: [5, 6], 3: [7], 4: [8], 5: [8], 6: [9, 10], 7: [10], 8: [11], 9: [12, 13], 10: [14], 11: [12], 12: [15], 13: [16], 14: [16], 15: [17], 16: [17], 17: [] }, GOAL = 17;
 const D = Array(18).fill(99); D[GOAL] = 0; for (let k = 0; k < 18; k++) for (const u in E) for (const v of E[u]) D[u] = Math.min(D[u], D[v] + 1);
 const next = S => { const m = new Map(); for (const u of S) for (const v of E[u]) if (!S.includes(v) && !m.has(v)) m.set(v, u); return m; }, left = S => Math.min(...S.map(u => D[u])), P = (i, y = .28) => [X[i][0], y, -X[i][1]];
-const VIEW = { eye: [0, 9, 9.6], look: [0, 0, .1], fov: 27.8, ratio: 1.8, narrow: 1.08, tight: 1.12, turn: .16, span: 8 };
+const VIEW = { eye: [0, 9, 9.6], look: [0, 0, .1], fov: 27.8, ratio: 1.8, narrow: 1.08, tight: 1.12, turn: innerWidth < 1000 ? .1 : .16, span: 8 };
 
 function graph(id, o = {}) {
   const st = new Stage(id, { ...VIEW, ...o.view }), G = { st, S: [0], balls: [], edges: {}, tags: [] };

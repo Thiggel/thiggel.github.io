@@ -41,7 +41,7 @@ export class Stage {
     c.enabled = this.o.turn > 0; c.addEventListener('change', () => this.dirty()); this.gl.domElement.style.touchAction = 'pan-y'; c.update(); this.pointer(); this.size(); this.o.ready?.();
   }
   size() {
-    const w = this.host.clientWidth; if (!w) return; const small = w < 560, a = small ? this.o.narrow : this.o.ratio, h = Math.round(w / a); this.host.style.height = h + 'px'; this.host.classList.toggle('small', small); this.w = w; this.h = h; for (const L of this.labels) L.dim = null;
+    const w = this.host.clientWidth; if (!w) return; const small = w < 560, a = small ? this.o.narrow : this.o.ratio, h = Math.round(w / a); this.host.style.height = h + 'px'; this.host.classList.toggle('small', small); this.host.classList.toggle('mid', !small && w < 800); this.w = w; this.h = h; for (const L of this.labels) L.dim = null;
     const f = Math.tan(this.o.fov * Math.PI / 360), base = this.o.ratio; this.cam.fov = Math.atan(f * Math.max(1, base * (small ? this.o.tight ?? 1 : 1) / a)) * 360 / Math.PI; this.cam.aspect = a; this.cam.updateProjectionMatrix(); this.gl?.setSize(w, h); this.dirty();
   }
   dirty() { this.need = true; if (this.seen) this.loop(); }

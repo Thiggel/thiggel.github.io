@@ -15,17 +15,18 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/blog.css">
 </head>
 <body data-page="">
 <header class="top"><nav class="bar"><a href="../">Filipe Laitenberger</a><a href="../#papers">Papers</a></nav>
-<div class="head"><h1>Blog</h1><p class="by" data-blog hidden>Each post explains one paper from the ground up, and most figures can be changed by the reader.</p><p class="by" data-soon>No posts have been published yet.</p></div></header>
+<div class="head"><h1>Blog</h1><p class="by" data-blog hidden>The posts explain papers and experiments from the ground up, and most figures can be changed by the reader.</p><p class="by" data-soon>No posts have been published yet.</p></div></header>
 <main class="posts">
 <a href="reworldmodel/" data-post="reworldmodel" hidden><img src="assets/reworldmodel.jpg" alt="A maze of nine rooms with predicted paths from the agent and from the goal" width="1110" height="600" loading="lazy"><div><span class="venue">Preprint · 2026</span><h2>Bidirectional Latent World Models</h2><p>A world model that also predicts backward in time can propose its own intermediate goals, which makes distant goals reachable for its planner.</p></div></a>
 <a href="lr-jepa/" data-post="lr-jepa" hidden><img src="assets/lr-jepa.jpg" alt="A graph of labelled facts with several possible next deductions" width="1110" height="600" loading="lazy"><div><span class="venue">ICLR 2027</span><h2>Language-Reasoning JEPA: A Latent World Model for Planning over Language</h2><p>A model that predicts where each reasoning step leads can compare several steps in advance before it writes the next one.</p></div></a>
 <a href="spinning-straw-into-gold/" data-post="spinning-straw-into-gold" hidden><img src="assets/spinning-straw-into-gold.jpg" alt="A chain of labelled deduction steps that ends in the answer" width="1110" height="600" loading="lazy"><div><span class="venue">ICLR 2027</span><h2>Spinning Straw into Gold: Small Amounts of Synthetic Derivations Improve Reasoning in Instruction-Tuned Models</h2><p>Logic puzzles that a short program writes and solves improve the reasoning of a language model, although they contain no knowledge about the world.</p></div></a>
 <a href="gateskip/" data-post="gateskip" hidden><img src="assets/gateskip.jpg" alt="Words that pass through a stack of layers, some of which are skipped" width="1110" height="600" loading="lazy"><div><span class="venue">ICLR 2026</span><h2>What Layers When: Learning to Skip Compute in LLMs with Residual Gates</h2><p>Small learned gates measure how much each layer contributes to each word, so that a language model can omit the computations that matter least.</p></div></a>
+<a href="symbolic-worlds/" data-post="symbolic-worlds" hidden><img src="assets/symbolic-worlds.jpg" alt="Rings of small blocks around a goal, arranged by the number of remaining moves" width="1110" height="600" loading="lazy"><div><span class="venue">Research notes · 2026</span><h2>What a Latent World Model Represents: Experiments in Small Symbolic Worlds</h2><p>Two small worlds reveal which information a predictive model retains, which information it loses, and how this affects its plans.</p></div></a>
 </main>
 <footer><a href="../">Back to the main page</a></footer>
 <script src="release.js"></script>

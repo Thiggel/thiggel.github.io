@@ -18,7 +18,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/blog.css">
 </head>
 <body data-page="reworldmodel">
@@ -47,7 +47,7 @@
 <p>Sampling more sequences or predicting further ahead improves the result only slightly, since all sequences still start at the current position. A more effective remedy would be an intermediate goal, or subgoal, that lies within reach and from which the final goal can be reached as well. The question is thus where such subgoals can be obtained.</p>
 
 <h2>Predicting backward in time</h2>
-<p>A world model learns from recorded movements, in which both the state before and the state after each action are known. Consequently, the same recordings can also teach the model the opposite task, namely to estimate which state came before. Our model, which we call ReWorldModel, uses one predictor for both tasks and indicates the direction with an additional learned input, so that the backward task requires only two new vectors of parameters.</p>
+<p>A world model learns from recorded movements, in which both the state before and the state after each action are known. Consequently, the same recordings can also teach the model the opposite task, namely to estimate which state came before. Our model, which we call <b>ReWorldModel</b>, uses one predictor for both tasks and indicates the direction with an additional learned input, so that the backward task requires only two new vectors of parameters.</p>
 <p>When the <span class="fp">backward prediction</span> starts at the goal, it returns a position from which the goal could have been reached with the given action. Some of these positions are impossible, for example if the action would have led through a wall. The model can detect many such errors itself, since a correct backward step has to be reversible. It therefore predicts <span class="fo">one step forward</span> from the new position and keeps this position only if the result lies close to where the backward step began. In the environments of the paper, this check changes the success rate only slightly, since the trained model rarely makes such errors.</p>
 <figure><div class="panel"><div id="f4"></div><div class="ui"><label class="sl">Direction of the action <input id="ang4" type="range" min="0" max="355" step="5" value="150"><output id="ang4v"></output></label><p class="say" id="s4" aria-live="polite"></p></div></div>
 <figcaption><b>Figure 4.</b> A backward step and its check. The ring marks the tolerance within which the forward prediction has to end.</figcaption></figure>
@@ -60,7 +60,7 @@
 <p>In this simulation, the subgoals are most useful for goals at a medium distance, because the forward and the backward predictions then meet in between. If the goal is very far away, however, the purple states do not extend far enough, so that both planners fail.</p>
 
 <h2>Results</h2>
-<p>In the paper, we train ReWorldModel on images from four environments of LeWorldModel (Maes et al., 2026) and from a maze with nine rooms. Since the backward predictions require additional computation, we compare our planner with forward planners that receive at least as many predictions. Figure 6 reports how often each planner reaches a distant goal.</p>
+<p>In the paper, we train <b>ReWorldModel</b> on images from four environments of LeWorldModel (Maes et al., 2026) and from a maze with nine rooms. Since the backward predictions require additional computation, we compare our planner with forward planners that receive at least as many predictions. Figure 6 reports how often each planner reaches a distant goal.</p>
 <figure><div class="panel"><div class="ui" style="border:0"><div class="grp" id="env" role="group" aria-label="Environment"><button value="room">Two rooms</button><button value="push">Pushing a block</button><button value="reach">Reaching</button><button value="cube">Moving a cube</button><button value="maze">Nine-room maze</button></div></div><div id="b6"></div><div class="ui"><p class="say" id="s6" aria-live="polite"></p></div></div>
 <figcaption><b>Figure 6.</b> Success rate for distant goals. All planners use the same trained model.</figcaption></figure>
 <p>Backward subgoals improve the success rate in all environments, although the gain is small for the cube, where forward planning already succeeds in about half of the attempts. A separate backward predictor can also be added to a world model that has already been trained. In this case the original model remains unchanged, while most of the improvement is preserved in the two environments that we tested.</p>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What a Latent World Model Represents: Experiments in Small Symbolic Worlds | Filipe Laitenberger</title>
+<meta name="description" content="Two small worlds reveal which information a predictive model retains, which information it loses, and how this affects its plans.">
+<meta name="author" content="Filipe Laitenberger">
+<link rel="canonical" href="https://thiggel.github.io/blog/symbolic-worlds/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What a Latent World Model Represents: Experiments in Small Symbolic Worlds">
+<meta property="og:description" content="Two small worlds reveal which information a predictive model retains, which information it loses, and how this affects its plans.">
+<meta property="og:url" content="https://thiggel.github.io/blog/symbolic-worlds/">
+<meta property="og:image" content="https://thiggel.github.io/blog/assets/symbolic-worlds.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "What a Latent World Model Represents: Experiments in Small Symbolic Worlds", "author": {"@type": "Person", "name": "Filipe Laitenberger", "url": "https://thiggel.github.io/"}, "datePublished": "2026-12-22", "url": "https://thiggel.github.io/blog/symbolic-worlds/"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/blog.css">
+</head>
+<body data-page="symbolic-worlds">
+<header class="top"><nav class="bar"><a href="../../">Filipe Laitenberger</a><a href="../" data-blog hidden>Blog</a></nav>
+<div class="head" data-soon><h1>This post has not been published yet</h1></div>
+<div class="head" data-post="symbolic-worlds" hidden><div class="venue">Research notes · 2026</div><h1>What a Latent World Model Represents: Experiments in Small Symbolic Worlds</h1><p class="by">Filipe Laitenberger</p></div></header>
+<main data-post="symbolic-worlds" hidden><article>
+<p class="first">An agent that plans ahead has to estimate how its situation would change after an action. Latent world models make such estimates with a short list of numbers, called the state, which summarises everything that the model has observed. A plan can therefore only be as good as this summary. In this post, we examine what a state contains and how its contents affect planning, using two worlds that are small enough to verify every answer.</p>
+
+<h2>Two small worlds</h2>
+<p>In our first world, the value board, several named slots are either empty or hold a number between 0 and 22. An action writes one number into one slot, and the goal is a board with the correct number in every slot. The boards are derived from artificial arithmetic problems (Ye et al., 2025), in which some slots only become available after others have been filled. Our second world is Blocksworld, a classic planning problem in which an action moves one block onto the table or onto another block until a given arrangement has been reached.</p>
+<p>The model does not observe the board directly. Instead, it reads a short text that describes the board, and this text also contains details that are irrelevant for every plan. In particular, the same board can be described in different writing styles, and the style remains the same until a problem has been solved.</p>
+<figure><div class="panel"><div id="f1"></div><div class="ui"><div class="grp" id="wd1" role="group" aria-label="World"><button value="v">Value board</button><button value="b">Blocksworld</button></div><div class="grp"><button id="st1">Change the writing style</button><button id="re1">Start again</button></div><p class="say" id="s1" aria-live="polite"></p></div><div class="doc" id="d1" aria-label="Text that the model reads"></div></div>
+<figcaption><b>Figure 1.</b> The two worlds and the text that describes them. The wording is simplified for this illustration, whereas the model reads artificial symbols. In our experiments, a value board has up to 24 slots, and a Blocksworld problem has four or five blocks.</figcaption></figure>
+
+<h2>Learning a state</h2>
+<p>Our model consists of an encoder, which turns the text into a state, and a predictor, which estimates the next state from the current one and an action. It is an example of a joint-embedding predictive architecture, or JEPA (LeCun, 2022). Both parts are trained to reduce the difference between the estimated and the actual next state. This objective has a trivial solution, however, since every prediction becomes correct if the encoder assigns the same state to every text.</p>
+<p>We compare two additional objectives that prevent this collapse. SIGReg encourages the states of many texts to be spread out like a normal distribution, so that they do not all coincide (Balestriero and LeCun, 2025). Latent action decoding, or LDAD, encourages states from which an additional small network can recover the action (Zhang et al., 2026). While the original version uses the difference between the states before and after the action, our network receives both states in most experiments. After the training, we measure the contents of the state with a simple classifier that attempts to read the board or the writing style from it.</p>
+<figure><div class="panel"><div id="f2"></div><div class="ui"><div class="grp" role="group" aria-label="Additional objectives"><span>Additional objectives</span><button id="sg2" aria-pressed="true">SIGReg</button><button id="ld2" aria-pressed="false">LDAD</button></div><p class="say" id="s2" aria-live="polite"></p></div><div id="b2"></div></div>
+<figcaption><b>Figure 2.</b> Approximate share of the information that can be read from the state of a value board with 64 writing styles. Guessing, which is marked by the dark lines, would result in 30% of the slots and 2% of the styles. LDAD uses a nonlinear network here. The values without any additional objective are those expected after a collapse, whereas all others were measured. The arrangement of the points is illustrative.</figcaption></figure>
+<p>If only SIGReg is used, the state describes the writing style almost perfectly, whereas the board is lost and is read even less accurately than by guessing the most frequent content. This solution is attractive for the training, because the style never changes during a problem and is therefore easy to predict, while it still differs between problems, so that the states are spread out. LDAD excludes this solution, since an action can only be recovered if the state contains what the action has changed.</p>
+<p>On the value board, LDAD was sufficient without SIGReg when a small nonlinear network decoded the action. With a purely linear decoder, however, the states still collapsed, which is why most of the following experiments use both objectives. For comparison, we also trained a model that reconstructs the complete text. Its state contained more of the board than with SIGReg alone but less than with LDAD, and it additionally retained random details of the text.</p>
+
+<h2>Changes during the training</h2>
+<p>With both objectives, the contents of the state change considerably over the course of the training. On the value board, the writing style can initially be read and then disappears. In Blocksworld, nothing about the board can be read at first, so that a run that is stopped early would appear to have failed.</p>
+<figure><div class="panel"><div id="f3"></div><div class="ui"><div class="grp" id="wd3" role="group" aria-label="World"><button value="v">Value board</button><button value="b">Blocksworld</button></div><label class="sl">Training steps <input id="t3" type="range" min="5" max="60" step="1" value="12"><output id="t3v"></output></label><button id="go3">Play</button><p class="say" id="s3" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 3.</b> Contents of the state during the training with SIGReg and LDAD. The curves are averages of three runs for the value board and two runs for Blocksworld.</figcaption></figure>
+<p>In Blocksworld, moreover, the style remains readable until the end. LDAD thus ensures that the board is represented, although it does not ensure that irrelevant details are removed.</p>
+
+<h2>Assigning values to slots</h2>
+<p>Since the written number and its slot can be recovered from the states, one might assume that a state contains the complete board. We test this assumption by changing a board and measuring how far its state moves.</p>
+<figure><div class="panel"><div id="f4"></div><div class="ui"><div class="grp" id="ed4" role="group" aria-label="Change of the board"><button value="0">Original board</button><button value="1">Change the style</button><button value="2">Exchange two numbers</button><button value="3">Write two wrong numbers</button></div><p class="say" id="s4" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 4.</b> Movement of the state after a change of the board. The distances on the right are measured averages of three runs, while the board on the left is an example.</figcaption></figure>
+<p>If two slots exchange their numbers, the state hardly moves, although the resulting board is wrong. The state therefore resembles an unordered list, which contains the filled slots and the numbers that occur, while their assignment is almost absent.</p>
+<p>A simplified case explains why such a state is possible. If every slot is written only once, each action adds exactly one slot and one number to the list. The next list can therefore be predicted from the current one, and the action can be recovered from the difference between both, so that neither the prediction nor LDAD penalises the missing assignment. Larger states did not solve this problem. With a weaker SIGReg term, however, a partial assignment appeared after longer training, and it appeared earlier with larger batches. Exchanging two numbers then moved the state about half as far as writing two wrong numbers, compared to 2% before. In a harder variant of this world, longer training also resulted in a partial assignment at most, while objectives that decode several actions at once resulted in hardly any.</p>
+<p>In Blocksworld, a similar failure had a simpler cause. The encoder received the position of each word only as a very weak signal, so that it often confused which block lies on which. After this signal had been strengthened, almost every board could be decoded completely from its state.</p>
+
+<h2>Consequences for planning</h2>
+<p>A planner imagines several sequences of actions, predicts the resulting states and executes the first action of the best sequence. The quality of a sequence is usually measured by the distance between its predicted states and the state of the goal.</p>
+<p>On the value board, this distance also approves of a correct number in a wrong slot. If the planner only compares single writes, all missing numbers appear equally suitable for every free slot, so that it fills the board in a random order. A board with three missing numbers would hence be completed correctly in only one of six cases.</p>
+<figure><div class="panel"><div id="f5"></div><div class="ui"><label class="sl">Missing numbers <input id="n5" type="range" min="1" max="6" value="3"><output id="n5v"></output></label><div class="grp"><button id="go5" class="go">Fill the board</button><button id="many5">Repeat 200 times</button></div><p class="say" id="s5" aria-live="polite"></p></div><div id="b5"></div></div>
+<figcaption><b>Figure 5.</b> Filling a board without knowing which number belongs to which slot. The last bar shows measured results of a planner that compares pairs of writes with an exact simulator. Its value for six also includes boards with more missing numbers.</figcaption></figure>
+<p>For our test problems, this simple calculation predicts that 37% of the boards are solved, and we measure 38% with a planner that knows the exact result of every write. A planner that compares pairs of writes can repair an exchange afterwards and solves 74%. This improvement disappears, however, if the learned predictor replaces the exact simulator. The difference between a correct and an exchanged pair is much smaller than the prediction error, although a lower average error alone did not restore the improvement.</p>
+
+<h2>Distances and remaining steps</h2>
+<p>Even if a state describes the board completely, its distance to the goal can be misleading. In Figure 6, all 501 arrangements of five blocks are placed around a goal according to the number of moves that are actually required, and the height shows the cost that the planner assigns to them.</p>
+<figure><div class="panel"><div id="f6"></div><div class="ui"><div class="grp" id="c6" role="group" aria-label="Cost"><button value="0">Distance between states</button><button value="1">Learned number of moves</button></div><div class="grp"><button id="go6" class="go">Follow the lowest cost</button></div><p class="say" id="s6" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 6.</b> Costs in Blocksworld by the number of remaining moves. The heights are measured averages of one trained model, relative to its median cost. The path of the ball is simulated with the measured frequency of correct decisions, except for the last move, which is always correct.</figcaption></figure>
+<p>The distance between the states increases for the first move away from the goal and remains almost constant afterwards, so that it provides hardly any direction. We therefore train a small additional network on random sequences of moves, which learns to estimate the number of moves between two states. With its estimates, a move that brings the board closer to the goal is ranked first for 94% of the boards, compared to 43% with the distance.</p>
+<figure><div class="panel"><div class="ui" style="border:0"><div class="grp" id="h7" role="group" aria-label="Imagined moves"><span>Imagined moves</span><button value="0">4</button><button value="1">8</button><button value="2">16</button></div></div><div id="b7"></div><div class="ui"><p class="say" id="s7" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 7.</b> Blocksworld problems that are solved with the smallest possible number of moves. All problems require at least four moves. The planner evaluates 1024 sequences in every round, or 256 for the learned number of moves of the last state with four imagined moves. The values are averages of two to five runs.</figcaption></figure>
+<p>It is also important how the cost is computed for a sequence. If only the last imagined state is considered, a plan that postpones its progress appears as good as a direct one, so that the planner wastes moves. We therefore average the cost over all imagined states. Two existing methods for learning such distances, QRL (Wang et al., 2023) and HILP (Park et al., 2024), perform similarly to our network. With 16 imagined moves, all learned estimates decline, since good sequences become harder to find among the many possible ones.</p>
+<p>These improvements did not transfer to long problems in a harder version of the value board, in which wrong numbers cannot be corrected and most numbers depend on other slots. The states of these models retained which slots were filled, whereas the numbers were lost, so that neither the distance nor the learned number of steps solved a single problem.</p>
+
+<h2>Observing a history</h2>
+<p>So far, the text has described the current board. Many agents instead receive a growing record of past actions, from which the board could be reconstructed exactly. We therefore train the same model on such a record and measure how well the numbers can be read, depending on when they were written.</p>
+<figure><div class="panel"><div id="f8"></div><div class="ui"><div class="grp" id="o8" role="group" aria-label="Observed text"><button value="0">Current board</button><button value="1">Record of actions</button></div><p class="say" id="s8" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 8.</b> Numbers that can be read from the state of the value board, by the time that has passed since they were written. The grey plates show the result of guessing. The values are averages of three runs.</figcaption></figure>
+<p>If the model reads the record, its state mainly contains the latest entry. This is again a consequence of the objectives. Every new entry of the record describes its own action, so that a state with only the latest entry can be predicted from the action alone, while LDAD can still recover this action.</p>
+
+<h2>Planning on two levels</h2>
+<p>Distant goals could be easier to reach with a hierarchy of models, which is known as H-JEPA (LeCun, 2022). An upper level predicts the result of several actions at once and selects an intermediate goal, called a waypoint, which the lower level then attempts to reach. On the value board, however, the states of the upper levels mainly described how many slots were filled, while the numbers themselves were lost, so that they were not suitable for planning.</p>
+<p>In Blocksworld, we therefore examine how accurate a waypoint has to be. For this purpose, we gradually replace the waypoints of the upper level with correct ones, which lie two moves ahead on a shortest solution.</p>
+<figure><div class="panel"><div id="f9"></div><div class="ui"><label class="sl">Correct part of the waypoint <input id="a9" type="range" min="0" max="4" step="1" value="4"><output id="a9v"></output></label><p class="say" id="s9" aria-live="polite"></p></div><div id="b9"></div></div>
+<figcaption><b>Figure 9.</b> Success of the lower level for waypoints of different accuracy. The error is measured relative to the distance between the current state and the correct waypoint. The values are averages of three planning runs with one trained model, and the positions are illustrative.</figcaption></figure>
+<p>The lower level compensates for small errors, whereas its success decreases rapidly as soon as the error reaches about half of the distance. The unmodified waypoints have an error of 83%. To determine the reason, we let the upper level select among the predicted results of all sequences of two moves.</p>
+<figure><div class="panel"><div id="b10"></div></div>
+<figcaption><b>Figure 10.</b> Problems solved with the smallest possible number of moves, depending on how the waypoint is selected among the same 625 predictions. The values are averages of three planning runs with one trained model.</figcaption></figure>
+<p>If the waypoint is selected according to the true number of remaining moves, almost every problem is solved. The predictions of the upper level are thus sufficiently accurate, whereas the evaluation of these predictions is not. This experiment used an encoder with the weak position signal, and it remains to be tested whether the stronger signal also improves the hierarchy.</p>
+
+<h2>Conclusions and limitations</h2>
+<p>These experiments suggest that a small prediction error reveals little about the contents of a state. SIGReg prevents a collapse, and LDAD additionally ensures that the state represents what actions change. However, neither of them guarantees that values are assigned to the correct slots, that older observations are retained, or that distances correspond to the remaining number of steps. We therefore recommend testing each of these properties separately before a world model is used for planning.</p>
+<p>Our worlds are small and artificial, and most results are based on only two or three training runs, while Figures 6, 9 and 10 use a single trained model. In addition, several measurements use information that is not available to an agent in practice, such as an exact simulator. It is therefore an open question to what extent these findings apply to images or natural language.</p>
+
+<section class="refs"><h2>References</h2>
+<p>Tian Ye, Zicheng Xu, Yuanzhi Li and Zeyuan Allen-Zhu (2025). Physics of Language Models: Part 2.1, Grade-School Math and the Hidden Reasoning Process. International Conference on Learning Representations. doi 10.48550/arXiv.2407.20311</p>
+<p>Yann LeCun (2022). A Path Towards Autonomous Machine Intelligence. Position paper, version 0.9.2, OpenReview.</p>
+<p>Randall Balestriero and Yann LeCun (2025). LeJEPA: Provable and Scalable Self-Supervised Learning Without the Heuristics. arXiv preprint. doi 10.48550/arXiv.2511.08544</p>
+<p>Zhenghao Zhang, Yuanxiang Wang, Zhenyu Guan, Yujia Yang, Bingkang Shi, Tianyu Zong, Hongzhu Yi, Guoqing Chao, Xingchen Chen, Tiankun Yang et al. (2026). Delta-JEPA: Learning Action-Sensitive World Models via Latent Difference Decoding. arXiv preprint. doi 10.48550/arXiv.2606.31232</p>
+<p>Tongzhou Wang, Antonio Torralba, Phillip Isola and Amy Zhang (2023). Optimal Goal-Reaching Reinforcement Learning via Quasimetric Learning. Proceedings of the 40th International Conference on Machine Learning. doi 10.48550/arXiv.2304.01203</p>
+<p>Seohong Park, Tobias Kreiman and Sergey Levine (2024). Foundation Policies with Hilbert Representations. Proceedings of the 41st International Conference on Machine Learning. doi 10.48550/arXiv.2402.15567</p>
+</section>
+
+</article></main>
+<footer><a href="../../">Back to the main page</a></footer>
+<script src="../release.js"></script>
+</body>
+</html>
