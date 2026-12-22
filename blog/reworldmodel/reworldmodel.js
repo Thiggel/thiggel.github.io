@@ -4,22 +4,22 @@ const P = (p, y = .12) => [p[0], y, -p[1]], deg = a => a * Math.PI / 180;
 
 /* ---------- Figure 1, encoder and predictor ---------- */
 {
-  const R = new World(1, 1, []), st = new Stage('f1', { eye: [0, 6.2, 13.5], look: [0, .75, 0], fov: 18.8, ratio: 2.95, narrow: 1.8, turn: .35, span: 8 });
+  const R = new World(1, 1, []), st = new Stage('f1', { eye: [0, 13.6, 6.2], look: [0, .3, -.45], fov: 18.8, ratio: 2.7, narrow: 1.8, turn: .35, span: 8 });
   const W = [[.9, .2, -.5], [-.4, .8, .1], [.5, .6, .4], [-.7, .3, -.2], [.2, -.9, .3], [.8, -.5, 0]], num = p => W.map(w => .18 + .42 * (1 + Math.tanh(1.3 * (w[0] * p[0] + w[1] * p[1]) + w[2])));
   const room = (x, ghost) => { const g = st.group([x, 0, 0]); st.box(2.2, .1, 2.2, C.floor, [0, .05, 0], { to: g }); for (const [w, d, a, b] of [[2.2, .1, 0, -1.05], [2.2, .1, 0, 1.05], [.1, 2.2, -1.05, 0], [.1, 2.2, 1.05, 0]]) st.box(w, .3, d, C.wall, [a, .2, b], { to: g, r: .03 }); const b = st.ball(.15, C.orange, [0, .26, 0], { to: g, glow: .15, alpha: ghost ? .75 : 1 }); return { g, b }; };
   const stack = (x, c) => { const g = st.group([x, 0, 0]); st.box(1.02, .08, .72, C.white, [0, .04, 0], { to: g }); return W.map((_, i) => { const m = st.box(.24, 1, .24, c, [(i % 3 - 1) * .3, .5, i < 3 ? -.16 : .16], { to: g, r: .04 }); return m; }); };
   const A = room(-4.9), S0 = stack(-1.75, C.blue), S1 = stack(2.05, C.orange), B = room(4.9, true);
   const box = (x, t) => { st.box(.95, .95, .95, C.white, [x, .5, 0], { r: .16 }); st.label(t, phone ? [x, 0, 1.1] : [x, .56, .5], phone ? '' : 'tag'); }; box(-3.05, 'encoder'); box(.2, 'predictor');
   for (const [a, b] of [[-3.75, -3.55], [-2.55, -2.32], [-1.16, -.34], [.74, 1.42], [2.66, 3.72]]) st.arrow([a, .45, 0], [b, .45, 0], C.dim, { r: .03 });
-  st.label('image', [-4.9, 1.05, -1], 'big'); st.label('state', [-1.75, 1.6, 0], 'big b'); st.label('predicted<span class="w"> state</span>', [2.05, 1.6, 0], 'big o'); st.label('<span class="w">predicted </span>position', [4.7, 1.05, -1], 'big');
+  st.label('image', [-4.9, .3, -1.5], 'big'); st.label('state', [-1.75, .3, -1.5], 'big b'); st.label('predicted<span class="w"> state</span>', [2.05, .3, -1.5], 'big o'); st.label('<span class="w">predicted </span>position', [4.9, .3, -1.5], 'big');
   let dial = null, seq = [], trail = st.group([4.9, 0, 0]); const start = [-.45, -.4]; const hs = (L, v) => L.forEach((m, i) => { m.scale.y = v[i]; m.position.y = .08 + v[i] / 2; });
-  st.label('action', [.2, 2.15, 0], 'o');
+  st.label('action', [.2, .3, -2.35], 'o'); st.arrow([.2, .45, -1.12], [.2, .45, -.56], C.dim, { r: .03 });
   const pos = n => { let p = start; for (const a of seq.slice(0, n)) p = R.step(p, a); return p; };
   const act = () => { const t = deg(+$('#ang').value); return [.42 * Math.cos(t), .42 * Math.sin(t)]; };
   let shown = null;
   const draw = async anim => {
     seq[seq.length - 1] = act(); const a = seq[seq.length - 1], p = pos(seq.length - 1), q = pos(seq.length);
-    if (dial) st.scene.remove(dial); dial = st.arrow([.2 - a[0], 1.45, a[1]], [.2 + a[0], 1.45, -a[1]], C.orange, { r: .05 }); $('#angv').textContent = $('#ang').value + '°';
+    if (dial) st.scene.remove(dial); dial = st.arrow([.2 - a[0], .45, -1.65 + a[1]], [.2 + a[0], .45, -1.65 - a[1]], C.orange, { r: .05 }); $('#angv').textContent = $('#ang').value + '°';
     A.b.position.set(start[0], .26, -start[1]); st.clear(trail); for (let i = 0; i < seq.length; i++) { const u = pos(i), v = pos(i + 1); if (dist(u, v) > .02) st.tube([[u[0], .2, -u[1]], [v[0], .2, -v[1]]], .025, C.orange, { to: trail }); st.ball(.06, i ? C.orangeF : C.ink, [u[0], .2, -u[1]], { to: trail }); }
     const from = shown || num(p), to = num(q); hs(S0, num(p)); B.b.position.set(q[0], .26, -q[1]); shown = to;
     say('s1', seq.length === 1 ? 'The predictor estimates the state after <b>one action</b>.' : `The predicted state has been used as the input again, so that it now describes the outcome of <b>${seq.length} actions</b>.`);
@@ -91,13 +91,14 @@ function planner(id, sid, both) {
 {
   const wall = [[0, -1.6], [0, .25]], W = new World(3, 1.6, [wall]), st = new Stage('f4', { eye: [0, 6.2, 5.2], look: [0, 0, .1], fov: 27, ratio: 2.2, narrow: 1.55, tight: .88, turn: .45, span: 6 });
   st.box(6.1, .1, 3.3, C.floor, [0, -.05, 0], { r: .02 }); for (const [w, d, x, z] of [[6.2, .1, 0, -1.65], [6.2, .1, 0, 1.65], [.1, 3.3, -3.05, 0], [.1, 3.3, 3.05, 0]]) st.box(w, .36, d, C.wall, [x, .18, z], { r: .03 }); st.box(.1, .36, 1.85, C.wall, [0, .18, .675], { r: .03 });
-  const s = [.75, -.35]; const star = st.solid(st.star(.24, C.green, P(s, .06)), .4); st.label('goal', star, 'g').by(.42, 1); const ring = st.add(new THREE.Mesh(new THREE.TorusGeometry(.42, .022, 10, 60), new THREE.MeshStandardMaterial({ color: C.green })), P(s, .05)); ring.rotation.x = Math.PI / 2;
-  const g = st.group(), l1 = st.label('1. backward<span class="w"> prediction</span>', [0, 0, 0], 'p'), l2 = st.label('2. forward<span class="w"> check</span>', [0, 0, 0], 'o'), l3 = st.label('', [0, 0, 0], 'tag');
+  const s = [.75, -.35]; const star = st.solid(st.star(.24, C.green, P(s, .06)), .4); const gl = st.label('goal', star, 'g').by(.42, 1); const ring = st.add(new THREE.Mesh(new THREE.TorusGeometry(.42, .022, 10, 60), new THREE.MeshStandardMaterial({ color: C.green })), P(s, .05)); ring.rotation.x = Math.PI / 2;
+  st.label('1. backward prediction', [phone ? -1.35 : -1.05, .36, -2.1], 'p'); st.label('2. forward check', [phone ? 1.45 : 1.05, .36, -2.1], 'o');
+  const g = st.group(), l3 = st.label('', [0, 0, 0], 'tag');
   const keepOff = (a, b, bend, side) => { for (let i = 1; i < 12; i++) { const t = i / 12, h = 2 * t * (1 - t); st.solid(st.group([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + bend * h, a[2] + (b[2] - a[2]) * t + side * h], g), .06); } };
   const draw = () => {
     const t = deg(+$('#ang4').value), a = [1.35 * Math.cos(t), 1.35 * Math.sin(t)], q = [s[0] - a[0], s[1] - a[1]]; $('#ang4v').textContent = $('#ang4').value + '°'; st.clear(g); const out = W.out(q), end = out ? null : W.step(q, a), ok = !out && dist(end, s) < .42;
-    st.arrow(P(s, .2), P(q, .2), C.purple, { to: g, bend: .75, r: .032 }); keepOff(P(s, .2), P(q, .2), .75, 0); st.solid(st.ball(.13, C.purple, P(q, .16), { to: g, glow: .15 }), .13); const mid = [(s[0] + q[0]) / 2, (s[1] + q[1]) / 2]; l1.move([mid[0], .86, -mid[1] - .1]);
-    if (end) { const w = [end[0] + (ok ? .07 : 0), end[1] - (ok ? .09 : 0)]; if (dist(q, w) > .06) { st.arrow(P(q, .14), P(w, .14), C.orange, { to: g, bend: .12, side: ok ? .5 : .18, r: .032 }); keepOff(P(q, .14), P(w, .14), .12, ok ? .5 : .18); } st.ball(.09, C.orange, P(w, .14), { to: g, glow: .15 }); l2.show(true).move([(q[0] + w[0]) / 2, .1, -(q[1] + w[1]) / 2 + .55]); } else l2.show(false);
+    st.arrow(P(s, .2), P(q, .2), C.purple, { to: g, bend: .75, r: .032 }); keepOff(P(s, .2), P(q, .2), .75, 0); st.solid(st.ball(.13, C.purple, P(q, .16), { to: g, glow: .15 }), .13); gl.by(.42, Math.abs(a[0]) < .85 && q[1] < s[1] ? -1 : 1);
+    if (end) { const w = [end[0] + (ok ? .07 : 0), end[1] - (ok ? .09 : 0)]; if (dist(q, w) > .06) { st.arrow(P(q, .14), P(w, .14), C.orange, { to: g, bend: .12, side: ok ? .5 : .18, r: .032 }); keepOff(P(q, .14), P(w, .14), .12, ok ? .5 : .18); } st.ball(.09, C.orange, P(w, .14), { to: g, glow: .15 }); }
     l3.show(!phone).set(ok ? 'kept' : 'discarded').cls('tag ' + (ok ? 'g' : 'r')).by(.13, q[1] > s[1] ? -1 : 1).move(P(q, .16)); ring.material.color.set(ok ? C.green : C.red); st.dirty();
     say('s4', out ? 'The backward step ends <b>outside the room</b>, so that the position is discarded.' : ok ? 'The forward prediction returns to the goal, so that the new position is <b>kept</b>.' : 'The forward prediction is stopped by the wall and does not return to the goal, so that the new position is <b>discarded</b>.');
   }; $('#ang4').oninput = draw; draw();
