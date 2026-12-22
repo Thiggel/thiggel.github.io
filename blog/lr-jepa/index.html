@@ -20,12 +20,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/blog.css">
-<link rel="modulepreload" href="../assets/three.module.min.js">
 </head>
-<body>
-<header class="top"><nav class="bar"><a href="../../">Filipe Laitenberger</a><a href="../">Blog</a></nav>
-<div class="head"><div class="venue">ICLR 2027</div><h1>Language-Reasoning JEPA: A Latent World Model for Planning over Language</h1><p class="by">Filipe Laitenberger, Patrick Haller, Alan Akbik</p><div class="btns"><a href="https://arxiv.org/abs/2612.35332" target="_blank" rel="noopener">arXiv</a></div></div></header>
-<main><article>
+<body data-page="lr-jepa">
+<header class="top"><nav class="bar"><a href="../../">Filipe Laitenberger</a><a href="../" data-blog hidden>Blog</a></nav>
+<div class="head" data-soon><h1>This post has not been published yet</h1></div>
+<div class="head" data-post="lr-jepa" hidden><div class="venue">ICLR 2027</div><h1>Language-Reasoning JEPA: A Latent World Model for Planning over Language</h1><p class="by">Filipe Laitenberger, Patrick Haller, Alan Akbik</p><div class="btns"><a href="https://arxiv.org/abs/2612.35332" target="_blank" rel="noopener">arXiv</a></div></div></header>
+<main data-post="lr-jepa" hidden><article>
 <p class="first">Language models solve reasoning problems by writing one step after another, where each step is the one that appears most plausible at that moment. This works well on familiar problems, whereas on longer ones the models often take many steps that do not contribute to the solution. In this post, we explain how a model can instead estimate where a step leads before it is written, so that it can select the step that brings the solution closer.</p>
 
 <h2>Choosing the next step</h2>
@@ -70,7 +70,7 @@
 </section>
 
 </article></main>
-<footer><a href="../">All posts</a></footer>
-<script type="module" src="lr-jepa.js"></script>
+<footer><a href="../../">Back to the main page</a></footer>
+<script src="../release.js"></script>
 </body>
 </html>

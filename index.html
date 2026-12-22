@@ -92,6 +92,8 @@ h2.sec{font-size:clamp(38px,4.6vw,56px);line-height:1;margin:0 0 40px}
 .btns a:hover,.btns a.read{background:var(--pink);color:#1a1240}
 .btns a.read:hover{background:#ffd0e8}
 #papers .feat+.feat{margin-top:22px}
+[hidden]{display:none!important}
+.btns a.draft::after{content:" (hidden)"}
 .flag{display:inline-block;padding:3px 10px;margin-right:8px;border-radius:20px;background:var(--gold);color:#1a1240;font-weight:500}
 .nav a.blog{background:var(--pink);border-color:var(--pink);color:#1a1240;font-weight:500}
 .nav a.blog:hover,.nav a.blog:focus-visible{background:#ffd0e8}
@@ -218,7 +220,7 @@ footer .mail{font-family:var(--mono);font-size:15px;color:#fff;margin-top:20px}
     <p class="hi">Hi, I'm</p>
     <h1>Filipe Laitenberger</h1>
     <p class="lede">I'm a PhD candidate at HU Berlin, I research reasoning and world models for language</p>
-    <nav class="nav"><ul><li><a href="#papers">Papers</a></li><li><a class="blog" href="blog/">Blog</a></li><li><a href="#teaching">Teaching</a></li><li><a href="#timeline">Resume</a></li><li><a href="#contact">Contact</a></li></ul></nav>
+    <nav class="nav"><ul><li><a href="#papers">Papers</a></li><li data-blog hidden><a class="blog" href="blog/">Blog</a></li><li><a href="#teaching">Teaching</a></li><li><a href="#timeline">Resume</a></li><li><a href="#contact">Contact</a></li></ul></nav>
   </div>
   <svg id="pot" viewBox="-60 0 520 600" aria-hidden="true"></svg>
   <div class="sill"></div>
@@ -235,28 +237,28 @@ footer .mail{font-family:var(--mono);font-size:15px;color:#fff;margin-top:20px}
       <h3><a href="https://arxiv.org/abs/2612.34388" target="_blank" rel="noopener">Bidirectional latent world models</a></h3>
       <p class="au"><b>F. Laitenberger</b>, P. Haller, A. Akbik</p>
       <p class="ab">ReWorldModel predicts both forward and backward in time. Starting from the goal, it proposes intermediate goals that its planner can reach, so that more distant goals become attainable.</p>
-      <div class="btns"><a class="read" href="blog/reworldmodel/">Blog post</a><a href="https://arxiv.org/abs/2612.34388" target="_blank" rel="noopener">arXiv</a></div>
+      <div class="btns"><a class="read" href="blog/reworldmodel/" data-post="reworldmodel" hidden>Blog post</a><a href="https://arxiv.org/abs/2612.34388" target="_blank" rel="noopener">arXiv</a></div>
     </article>
     <article class="feat">
       <div class="venue">ICLR 2027</div>
       <h3><a href="https://arxiv.org/abs/2612.35332" target="_blank" rel="noopener">Language-Reasoning JEPA: A latent world model for planning over language</a></h3>
       <p class="au"><b>F. Laitenberger</b>, P. Haller, A. Akbik</p>
       <p class="ab">LR-JEPA predicts the state that follows from each possible reasoning step and estimates how many steps remain, so that it can compare several steps before it writes the next one.</p>
-      <div class="btns"><a class="read" href="blog/lr-jepa/">Blog post</a><a href="https://arxiv.org/abs/2612.35332" target="_blank" rel="noopener">arXiv</a><a href="https://github.com/Thiggel/Language-Reasoning-JEPA" target="_blank" rel="noopener">Code</a></div>
+      <div class="btns"><a class="read" href="blog/lr-jepa/" data-post="lr-jepa" hidden>Blog post</a><a href="https://arxiv.org/abs/2612.35332" target="_blank" rel="noopener">arXiv</a><a href="https://github.com/Thiggel/Language-Reasoning-JEPA" target="_blank" rel="noopener">Code</a></div>
     </article>
     <article class="feat">
       <div class="venue">ICLR 2027</div>
       <h3><a href="https://arxiv.org/abs/2612.04365" target="_blank" rel="noopener">Spinning straw into gold: Small amounts of synthetic derivations improve reasoning in instruction-tuned models</a></h3>
       <p class="au"><b>F. Laitenberger</b>, D. J. Kopiczko, P. Haller, Y. M. Asano, A. Akbik</p>
       <p class="ab">Replacing a small share of the instruction data with logic puzzles that a program generates and solves improves language models on several reasoning benchmarks.</p>
-      <div class="btns"><a class="read" href="blog/spinning-straw-into-gold/">Blog post</a><a href="https://arxiv.org/abs/2612.04365" target="_blank" rel="noopener">arXiv</a><a href="https://github.com/Thiggel/Spinning-Straw-into-Gold" target="_blank" rel="noopener">Code</a></div>
+      <div class="btns"><a class="read" href="blog/spinning-straw-into-gold/" data-post="spinning-straw-into-gold" hidden>Blog post</a><a href="https://arxiv.org/abs/2612.04365" target="_blank" rel="noopener">arXiv</a><a href="https://github.com/Thiggel/Spinning-Straw-into-Gold" target="_blank" rel="noopener">Code</a></div>
     </article>
     <article class="feat">
       <div class="venue">ICLR 2026 · Main conference · Poster</div>
       <h3><a href="https://openreview.net/forum?id=aiP6XfaYZR" target="_blank" rel="noopener">What layers when: Learning to skip compute in LLMs with residual gates</a></h3>
       <p class="au"><b>F. Laitenberger</b>, D. Kopiczko, C. G. M. Snoek, Y. M. Asano</p>
       <p class="ab">GateSkip puts a small gate on every residual branch of a language model. Tokens with the lowest gate values skip that layer, so the model learns for itself where it can save compute.</p>
-      <div class="btns"><a class="read" href="blog/gateskip/">Blog post</a><a href="https://openreview.net/forum?id=aiP6XfaYZR" target="_blank" rel="noopener">OpenReview</a><a href="https://arxiv.org/abs/2510.13876" target="_blank" rel="noopener">arXiv</a><a href="https://github.com/Thiggel/GateSkip" target="_blank" rel="noopener">Code</a></div>
+      <div class="btns"><a class="read" href="blog/gateskip/" data-post="gateskip" hidden>Blog post</a><a href="https://openreview.net/forum?id=aiP6XfaYZR" target="_blank" rel="noopener">OpenReview</a><a href="https://arxiv.org/abs/2510.13876" target="_blank" rel="noopener">arXiv</a><a href="https://github.com/Thiggel/GateSkip" target="_blank" rel="noopener">Code</a></div>
     </article>
     <div class="more"><a href="https://scholar.google.pt/citations?hl=pt-PT&amp;user=fVuktiEAAAAJ" target="_blank" rel="noopener">All papers on Google Scholar →</a></div>
   </div>
@@ -302,6 +304,7 @@ footer .mail{font-family:var(--mono);font-size:15px;color:#fff;margin-top:20px}
 </footer>
 </div>
 
+<script src="blog/release.js"></script>
 <script>
 (function(){
 var NS='http://www.w3.org/2000/svg',seed=11;
