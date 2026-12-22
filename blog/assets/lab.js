@@ -5,6 +5,7 @@ import { RoundedBoxGeometry } from './RoundedBoxGeometry.js';
 export { THREE };
 export const C = { ink: '#2b2638', dim: '#8d879c', pale: '#e6e1ea', wall: '#d5cfdc', floor: '#faf8fb', white: '#ffffff', blue: '#4a86b8', blueF: '#bcd6ea', orange: '#dc7a3e', orangeF: '#f0c3a2', purple: '#7d4fb0', purpleF: '#cfb8e6', green: '#2f9a6c', greenF: '#a9dcc3', gold: '#dfa21f', goldF: '#f3d58a', red: '#c5443f', redF: '#f0b9b4' };
 export const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+export const phone = innerWidth < 600;
 export const wait = ms => new Promise(r => setTimeout(r, calm ? Math.min(ms, 60) : ms));
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const $ = (s, r = document) => r.querySelector(s);
@@ -21,7 +22,7 @@ export class Stage {
   // o.eye and o.look place the camera, o.ratio is the shape for which the view was composed, o.narrow the shape on phones
   constructor(id, o = {}) {
     this.host = document.getElementById(id); this.o = { eye: [0, 8, 10], look: [0, 0, 0], fov: 30, ratio: 1.85, narrow: 1.05, turn: .55, ...o };
-    this.host.classList.add('stage'); this.labels = new Set(); this.ticks = new Set(); this.tweens = new Set(); this.picks = []; this.need = true; this.seen = false;
+    this.host.classList.add('stage'); this.labels = new Set(); this.ticks = new Set(); this.tweens = new Set(); this.picks = []; this.solids = []; this.host.stage = this; this.need = true; this.seen = false;
     const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(this.o.fov, 2, .1, 200); this.cam.position.set(...this.o.eye);
     s.add(new THREE.HemisphereLight('#ffffff', '#e9e2f2', 2.1));
     const k = this.sun = new THREE.DirectionalLight('#fff6ea', 2.2); const r = this.o.span ?? 9; k.position.set(this.o.look[0] - 5, 12, this.o.look[2] + 6); k.target.position.set(...this.o.look); s.add(k, k.target);
@@ -29,7 +30,7 @@ export class Stage {
     if (this.o.ground !== false) { const g = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.ShadowMaterial({ opacity: .13 })); g.rotation.x = -Math.PI / 2; g.position.y = this.o.ground ?? 0; g.receiveShadow = true; s.add(g); }
     this.lay = document.createElement('div'); this.lay.className = 'lay'; this.host.append(this.lay);
     this.io = new IntersectionObserver(e => { this.seen = e[0].isIntersecting; if (this.seen) { this.start(); this.loop(); } }, { rootMargin: '120px' }); this.io.observe(this.host);
-    new ResizeObserver(() => this.size()).observe(this.host); this.size();
+    new ResizeObserver(() => this.size()).observe(this.host); this.size(); document.fonts?.ready.then(() => this.size());
   }
   start() {
     if (this.gl) return;
@@ -40,7 +41,7 @@ export class Stage {
     c.enabled = this.o.turn > 0; c.addEventListener('change', () => this.dirty()); this.gl.domElement.style.touchAction = 'pan-y'; c.update(); this.pointer(); this.size(); this.o.ready?.();
   }
   size() {
-    const w = this.host.clientWidth; if (!w) return; const small = w < 560, a = small ? this.o.narrow : this.o.ratio, h = Math.round(w / a); this.host.style.height = h + 'px'; this.host.classList.toggle('small', small); this.w = w; this.h = h;
+    const w = this.host.clientWidth; if (!w) return; const small = w < 560, a = small ? this.o.narrow : this.o.ratio, h = Math.round(w / a); this.host.style.height = h + 'px'; this.host.classList.toggle('small', small); this.w = w; this.h = h; for (const L of this.labels) L.dim = null;
     const f = Math.tan(this.o.fov * Math.PI / 360), base = this.o.ratio; this.cam.fov = Math.atan(f * Math.max(1, base * (small ? this.o.tight ?? 1 : 1) / a)) * 360 / Math.PI; this.cam.aspect = a; this.cam.updateProjectionMatrix(); this.gl?.setSize(w, h); this.dirty();
   }
   dirty() { this.need = true; if (this.seen) this.loop(); }
@@ -77,12 +78,25 @@ export class Stage {
     const g = kind === 'dot' ? new THREE.SphereGeometry(r, 10, 8) : new THREE.CylinderGeometry(r, r, 1, 6, 1), m = new THREE.InstancedMesh(g, mat(color, o), n); m.count = 0; m.castShadow = !!o.shadow; m.frustumCulled = false; (o.to || this.scene).add(m); const q = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0), st = this;
     m.set = L => { const k = Math.min(n, L.length); for (let i = 0; i < k; i++) { if (kind === 'dot') { q.position.set(...L[i]); q.quaternion.identity(); q.scale.setScalar(1); } else { const a = v3(L[i][0]), b = v3(L[i][1]), d = b.clone().sub(a), l = d.length() || 1e-4; q.position.copy(a).addScaledVector(d, .5); q.quaternion.setFromUnitVectors(up, d.divideScalar(l)); q.scale.set(1, l, 1); } q.updateMatrix(); m.setMatrixAt(i, q.matrix); } m.count = k; m.instanceMatrix.needsUpdate = true; st.dirty(); return m; }; return m;
   }
-  // text label at a point or on an object
+  // text label at a point or on an object, optionally placed under (s = 1) or above (s = -1) a radius r
   label(html, at, cls = '', dy = 0) {
-    const e = document.createElement('span'); e.className = 'lb ' + cls; e.innerHTML = html; this.lay.append(e); const L = { e, at, dy, on: true, set: h => { if (e.innerHTML !== h) { e.innerHTML = h; this.dirty(); } return L; }, cls: c => { e.className = 'lb ' + c; return L; }, show: b => { L.on = b; this.dirty(); return L; }, move: p => { L.at = p; this.dirty(); return L; }, off: () => { e.remove(); this.labels.delete(L); } }; this.labels.add(L); this.dirty(); return L;
+    const e = document.createElement('span'); e.className = 'lb ' + cls; e.innerHTML = html; this.lay.append(e); const L = { e, at, dy, on: true, set: h => { if (e.innerHTML !== h) { e.innerHTML = h; L.dim = null; this.dirty(); } return L; }, cls: c => { e.className = 'lb ' + c; L.dim = null; this.dirty(); return L; }, show: b => { L.on = b; this.dirty(); return L; }, move: p => { L.at = p; this.dirty(); return L; }, by: (r, s) => { L.r = r; L.s = s; return L; }, off: () => { e.remove(); this.labels.delete(L); } }; this.labels.add(L); this.dirty(); return L;
   }
+  // object that no label may cover, with its radius
+  solid(m, r) { this.solids.push({ m, r }); return m; }
+  // project all labels and move them apart from each other, from solid objects and from the edge
   place() {
-    const p = new THREE.Vector3(); for (const L of this.labels) { let vis = L.on; if (L.at.isObject3D) { L.at.getWorldPosition(p); for (let o = L.at; o; o = o.parent) if (!o.visible) vis = false; } else p.set(...(L.at.isVector3 ? L.at.toArray() : L.at)); p.y += L.dy; p.project(this.cam); L.e.style.display = vis ? '' : 'none'; if (vis) L.e.style.transform = `translate(-50%,-50%) translate(${((p.x + 1) / 2 * this.w).toFixed(1)}px,${((1 - p.y) / 2 * this.h).toFixed(1)}px)`; }
+    const p = new THREE.Vector3(), q = new THREE.Vector3(), side = new THREE.Vector3().setFromMatrixColumn(this.cam.matrixWorld, 0), px = v => (v.x + 1) / 2 * this.w, py = v => (1 - v.y) / 2 * this.h, A = [], F = [];
+    for (const L of this.labels) {
+      let vis = L.on; if (L.at.isObject3D) { L.at.getWorldPosition(p); for (let o = L.at; o; o = o.parent) if (!o.visible) vis = false; } else p.set(...(L.at.isVector3 ? L.at.toArray() : L.at)); p.y += L.dy; if (L.s) q.copy(p).addScaledVector(side, L.r).project(this.cam); p.project(this.cam);
+      L.e.style.display = vis && L.e.innerHTML ? '' : 'none'; if (!vis || !L.e.innerHTML) { L.ox = undefined; continue; }
+      if (!L.dim) L.dim = [L.e.offsetWidth / 2, L.e.offsetHeight / 2]; L.hx = L.x = px(p); L.hy = L.y = py(p); if (L.hx < -8 || L.hx > this.w + 8 || L.hy < -30 || L.hy > this.h + 30) { L.e.style.display = 'none'; L.ox = undefined; continue; } if (L.s) L.hy = L.y += L.s * (Math.abs(px(q) - px(p)) + L.dim[1] + 3); (L.e.classList.contains('on') ? F : A).push(L);
+    }
+    this.solids = this.solids.filter(s => { let o = s.m; while (o.parent) o = o.parent; return o === this.scene; });
+    const S = this.solids.filter(s => { for (let o = s.m; o; o = o.parent) if (!o.visible) return false; return true; }).map(s => { s.m.getWorldPosition(p); q.copy(p).addScaledVector(side, s.r).project(this.cam); p.project(this.cam); const r = Math.abs(px(q) - px(p)); return { x: px(p), y: py(p), dim: [r, r] }; });
+    const away = (a, b, k, g) => { const dx = a.x - b.x, dy = a.y - b.y, ex = a.dim[0] + b.dim[0] + g - Math.abs(dx), ey = a.dim[1] + b.dim[1] + g - Math.abs(dy); if (ex <= 0 || ey <= 0) return; if (ey <= ex) { const m = ey * (dy < 0 ? -1 : 1); a.y += m * k; if (k < 1) b.y -= m * k; } else { const m = ex * (dx < 0 ? -1 : 1); a.x += m * k; if (k < 1) b.x -= m * k; } };
+    for (let n = 0; n < 70; n++) { for (let i = 0; i < A.length; i++) { for (const s of S) away(A[i], s, 1, 1); for (const f of F) away(A[i], f, 1, 1); for (let j = 0; j < i; j++) away(A[i], A[j], .5, 4); } for (const L of A) { L.x = clamp(L.x, L.dim[0] + 5, this.w - L.dim[0] - 5); L.y = clamp(L.y, L.dim[1] + 5, this.h - L.dim[1] - 5); } }
+    for (const L of [...A, ...F]) { const x = L.x - L.hx, y = L.y - L.hy; if (L.ox === undefined || calm) { L.ox = x; L.oy = y; } else { L.ox += (x - L.ox) * .35; L.oy += (y - L.oy) * .35; if (Math.hypot(x - L.ox, y - L.oy) > .4) this.need = true; else { L.ox = x; L.oy = y; } } L.e.style.transform = `translate(-50%,-50%) translate(${(L.hx + L.ox).toFixed(1)}px,${(L.hy + L.oy).toFixed(1)}px)`; }
   }
   clear(g) { for (const L of [...this.labels]) { for (let o = L.at; o && o.isObject3D; o = o.parent) if (o === g) { L.off(); break; } } while (g.children.length) g.remove(g.children[0]); this.dirty(); }
   // pointer handling: objects can be clicked or dragged over a horizontal plane

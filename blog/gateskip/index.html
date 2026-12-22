@@ -44,7 +44,7 @@
 <h2>From gate values to skipped computation</h2>
 <p>After training, the average gate value indicates how important a module is for a particular word. We then decide how much computation should be saved, for example 20 percent. In every module, the 20 percent of words with the lowest gate values are skipped, whereas all other words are processed as usual.</p>
 <figure><div class="panel"><div id="f3"></div><div class="ui"><label class="sl">Skipped words <input id="b3" type="range" min="0" max="70" step="5" value="20"><output id="b3v"></output></label><div class="grp" id="mod3" role="group" aria-label="Module"><button value="0">Early layer</button><button value="1">Late layer</button></div><p class="say" id="s3" aria-live="polite"></p></div></div>
-<figcaption><b>Figure 3.</b> Gate values of one module. Words below the transparent surface are skipped. The values are illustrative, although they follow the tendencies that we observe in the paper.</figcaption></figure>
+<figcaption><b>Figure 3.</b> Gate values of one module. Words below the transparent surface, which marks the threshold, are skipped. The values are illustrative, although they follow the tendencies that we observe in the paper.</figcaption></figure>
 <p>In the trained models, punctuation and the symbol that marks the beginning of the text receive high values, especially in the early layers. Deeper layers are more selective and favour words with a specific meaning over, for example, prepositions.</p>
 <p>During training, the amount of permitted computation is reduced slowly from 100 to 80 percent. The model thereby becomes accustomed to missing modules, so that it also remains accurate when words are skipped later.</p>
 
