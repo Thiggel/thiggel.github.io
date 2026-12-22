@@ -461,10 +461,7 @@ var YEARS=[
   conf:[{id:'emnlp',t:'EMNLP 2026',v:'BabyLM workshop · poster'},{id:'iclrc',t:'ICLR 2026',v:'Main conference · poster'}],
   pub:[{id:'babylm',t:'What survives the BabyLM budget? […]',v:'Workshop · EMNLP 2026',href:BL,b:'What Survives the BabyLM Budget? A Controlled Study of Token Mixers and Generative Objectives'},
        {t:'From puzzle-solver to language model […]',v:'Workshop · EMNLP 2026',href:PZ,b:'From Puzzle-Solver to Language Model: Recurrent Inductive Bias, Data Scale, and Benchmark Validity in BabyLM'},
-       {id:'iclrp',t:'What layers when […]',v:'Main conference · ICLR 2026',href:GS,b:'What Layers When: Learning to Skip Compute in LLMs with Residual Gates'},
-       {t:'Bidirectional latent world models',v:'Preprint · 2026',href:'https://arxiv.org/abs/2612.34388',b:'Bidirectional Latent World Models'},
-       {t:'Under-represented data […]',v:'Preprint · 2026',href:BR,b:'Balancing Representations by Identifying and Generating Under-represented Data'},
-       {t:'PACE […]',v:'Preprint · 2026',href:'https://arxiv.org/abs/2610.29545',b:'PACE: Periodic and Channel-Aligned Encoding of Four-Bit Recurrent States'}]},
+       {id:'iclrp',t:'What layers when […]',v:'Main conference · ICLR 2026',href:GS,b:'What Layers When: Learning to Skip Compute in LLMs with Residual Gates'}]},
  {y:2025,
   pos:[{id:'phd',t:'PhD Researcher',k:'HU Berlin · since Oct 2025',cur:1,b:'Latent reasoning in transformers based on JEPA world models, and reinforcement learning post training grounded in symbolic reasoning.'}],
   teach:[{t:'Deep Learning and NLP',k:'HU Berlin · winter 2025',b:'Designed the homework exercises and led exercise groups with about 70 students.'}]},
@@ -511,7 +508,10 @@ function edges(){
     LANES.forEach(function(l){var L=D.filter(function(d){return d.dataset.lane===l.k});
       for(var i=1;i<L.length;i++){var p=c(L[i-1]),q=c(L[i]),m=L[i-1].parentNode.getBoundingClientRect(),t=L[i].getBoundingClientRect();
         line({x:p.x,y:m.bottom-box.top+2},{x:q.x,y:t.top-box.top-6},COL[l.k],'6 6',1.6,.75)}});
-    LINKS.forEach(function(k){if(P[k[0]]&&P[k[1]])line(P[k[0]],P[k[1]],'#ffffff','3 4',1.4,.6)})}
+    LINKS.forEach(function(k){var p=P[k[0]],q=P[k[1]];if(!p||!q)return;if(Math.abs(p.y-q.y)<2){line(p,q,'#ffffff','3 4',1.4,.6);return}
+      /* through the gap between the columns, so that no label is crossed */
+      var x=(p.x+q.x)/2,sx=q.x>p.x?1:-1,sy=q.y>p.y?1:-1,r=14;
+      s+='<path d="M'+f(p.x)+' '+f(p.y)+'H'+f(x-sx*r)+'Q'+f(x)+' '+f(p.y)+' '+f(x)+' '+f(p.y+sy*r)+'V'+f(q.y-sy*r)+'Q'+f(x)+' '+f(q.y)+' '+f(x+sx*r)+' '+f(q.y)+'H'+f(q.x)+'" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-dasharray="3 4" stroke-linecap="round" opacity=".6"/>'})}
   svg.innerHTML=s}
 function align(){var mob=innerWidth<=820,R=tl.querySelectorAll('.tl-row:not(.tl-head)');
   [].forEach.call(R,function(r){var C=[].slice.call(r.querySelectorAll('.cell')).map(function(c){return [].slice.call(c.querySelectorAll('.lbl'))}),n=Math.max.apply(0,C.map(function(c){return c.length}));
