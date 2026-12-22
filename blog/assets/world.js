@@ -10,7 +10,9 @@ export class World {
   out(p) { return Math.abs(p[0]) > this.x - .13 || Math.abs(p[1]) > this.y - .13; }
   hit(p, q) { for (const [a, b] of this.walls) if (cross(p, q, a) * cross(p, q, b) < 0 && cross(a, b, p) * cross(a, b, q) < 0) return true; return false; }
   // states that a wall separates look a little less alike
-  far(p, q) { return dist(p, q) + (this.hit(p, q) ? ROOM : 0); }
+  far(p, q, room = ROOM) { return dist(p, q) + (this.hit(p, q) ? room : 0); }
+  // the goal is only reached if no wall lies in between
+  at(p, goal, d = STEP / 2) { return dist(p, goal) < d && !this.hit(p, goal); }
   step(p, a) { for (const f of [1, .7, .4]) { const q = [p[0] + f * a[0], p[1] + f * a[1]]; if (!this.out(q) && !this.hit(p, q)) return q; } return p; }
   actions(r) { let t = 6.283 * r(); return Array.from({ length: H }, () => { t += .55 * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283 * r()); const m = STEP * (.75 + .3 * r()); return [m * Math.cos(t), m * Math.sin(t)]; }); }
   // random rollouts backward from the goal, each step checked with a forward step
@@ -46,21 +48,21 @@ export class World {
     }
   }
   room(p) { return Math.floor((p[0] + 3) / 2) + 3 * Math.floor((p[1] + 3) / 2); }
-  // one forward search from p
-  search(p, goal, subs, r, n = 400) {
+  // one forward search from p, where room is the additional distance between states that a wall separates
+  search(p, goal, subs, r, n = 400, room = ROOM) {
     const fan = []; let best = null, cost = Infinity, near = false;
-    for (let i = 0; i < n; i++) { const f = [p]; for (const a of this.actions(r)) f.push(this.step(f[f.length - 1], a)); fan.push(f); for (let h = 1; h <= H; h++) if (dist(f[h], goal) < STEP / 2) near = true; }
+    for (let i = 0; i < n; i++) { const f = [p]; for (const a of this.actions(r)) f.push(this.step(f[f.length - 1], a)); fan.push(f); for (let h = 1; h <= H; h++) if (this.at(f[h], goal)) near = true; }
     for (const f of fan) for (let h = 1; h <= H; h++) {
-      let c = this.far(f[h], goal), to = null;
-      if (subs && !near) for (const s of subs) { const v = Math.hypot(f[h][0] - s[0], f[h][1] - s[1]) + ALPHA * s[2]; if (v < c && (v + ROOM < c || !this.hit(f[h], s))) { c = this.hit(f[h], s) ? v + ROOM : v; to = s; } }
+      let c = this.far(f[h], goal, room), to = null;
+      if (subs && !near) for (const s of subs) { const v = Math.hypot(f[h][0] - s[0], f[h][1] - s[1]) + ALPHA * s[2]; if (v < c && (v + room < c || !this.hit(f[h], s))) { c = this.hit(f[h], s) ? v + room : v; to = s; } }
       c += ALPHA * h * .5; if (c < cost) { cost = c; best = { path: f.slice(0, h + 1), to }; }
     }
     return { fan, best: best.path, to: best.to, near };
   }
   // full episode without drawing
   run(start, goal, both, r, steps = 26) {
-    let p = start; for (let i = 0; i < steps; i++) { if (dist(p, goal) < STEP / 2) return true; p = this.search(p, goal, both ? this.backward(goal, r, 300).subs : null, r, 200).best[1]; }
-    return dist(p, goal) < STEP / 2;
+    let p = start; for (let i = 0; i < steps; i++) { if (this.at(p, goal)) return true; p = this.search(p, goal, both ? this.backward(goal, r, 300).subs : null, r, 200).best[1]; }
+    return this.at(p, goal);
   }
 }
 

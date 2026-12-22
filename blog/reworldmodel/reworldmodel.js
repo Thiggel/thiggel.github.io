@@ -61,7 +61,7 @@ function planner(id, sid, both) {
       const s = show(p, r), q = s.best[1]; await wait(i < 2 ? 420 : 120); if (own !== job) return;
       if (dist(p, q) > .01) st.tube([P(p, .15), P(q, .15)], .04, C.ink, { to: trail }); const a = p; p = q; past.push(p);
       await st.tween(i < 2 ? 330 : 170, t => S.agent.position.set(...P([a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t], .19))); if (own !== job) return;
-      if (dist(p, S.goal) < STEP / 2 + .05) { if (dist(p, S.goal) > .02) st.tube([P(p, .15), P(S.goal, .15)], .04, C.ink, { to: trail }); S.la.show(false); fan.set([]); st.clear(path); say(sid, `The agent <b>reaches the goal</b> after ${past.length} actions.`); R.done?.(); return; }
+      if (W.at(p, S.goal, STEP / 2 + .05)) { if (dist(p, S.goal) > .02) st.tube([P(p, .15), P(S.goal, .15)], .04, C.ink, { to: trail }); S.la.show(false); fan.set([]); st.clear(path); say(sid, `The agent <b>reaches the goal</b> after ${past.length} actions.`); R.done?.(); return; }
       const L = past.slice(-8); if (L.length > 7 && L.every(u => dist(u, p) < .8)) break;
     }
     fan.set([]); st.clear(path); R.done?.(); say(sid, mode === 'both' ? `The agent <b>does not reach the goal</b>, because the purple states do not extend close enough to its position.` : `The agent <b>does not reach the goal</b>. It stays where the direct distance to the goal is small, although the path from there is long.`);
@@ -125,12 +125,12 @@ function planner(id, sid, both) {
   };
   const run = async () => {
     if (!T) return; const own = ++job, r = rng(rndSeed()); S.place(); S.la.show(true); st.clear(trail); $('#run7').disabled = true; const L = T.path || [], subs = T.K.map(n => [...n.p, n.d]).concat(L.map((p, i) => [...p, L.length - 1 - i])); let p = S.start; const past = [p]; let done = false;
-    for (let i = 0; i < 40 && !done; i++) {
-      const q = W.search(p, S.goal, subs, r, 300).best[1], a = p; if (dist(p, q) > .01) st.tube([P(p, .22), P(q, .22)], .045, C.orange, { to: trail, glow: .15 }); p = q; past.push(p);
+    for (let i = 0; i < 60 && !done; i++) {
+      const q = W.search(p, S.goal, subs, r, 300, 6).best[1], a = p; if (dist(p, q) > .01) st.tube([P(p, .22), P(q, .22)], .045, C.orange, { to: trail, glow: .15 }); p = q; past.push(p);
       await st.tween(150, t => S.agent.position.set(...P([a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t], .19))); if (own !== job) return; await wait(30); if (own !== job) return;
-      done = dist(p, S.goal) < STEP / 2 + .05; const M = past.slice(-9); if (!done && M.length > 8 && M.every(u => dist(u, p) < .8)) break;
+      done = W.at(p, S.goal, STEP / 2 + .05); const M = past.slice(-9); if (!done && M.length > 8 && M.every(u => dist(u, p) < .8)) break;
     }
-    if (done) S.la.show(false); $('#run7').disabled = false; say('s7', done ? `The agent <b>reaches the goal</b> after ${past.length - 1} actions.` : `The agent <b>does not reach the goal</b>, because ${L.slice(1).some((q, i) => W.hit(L[i], q)) ? 'the subgoals suggest a path that a wall blocks' : 'a subgoal behind a wall appears closer than it is'}.`);
+    if (done) S.la.show(false); $('#run7').disabled = false; say('s7', done ? `The agent <b>reaches the goal</b> after ${past.length - 1} actions.` : `The agent <b>does not reach the goal</b>, because ${L.slice(1).some((q, i) => W.hit(L[i], q)) ? 'the subgoals suggest a path that a wall blocks' : 'it has not found suitable actions towards the next subgoal'}.`);
   };
   S.moved = () => { job++; T = null; $('#run7').disabled = true; wipe(); }; S.dropped = build; st.o.ready = build; let init = true;
   choose('mode7', m => { mode = m; if (init) { init = false; return; } build(); }, 'prior'); $('#run7').onclick = run; $('#again7').onclick = build; $('#new7').onclick = () => { S.random(); build(); };
