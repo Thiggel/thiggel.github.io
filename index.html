@@ -450,16 +450,24 @@ var LANES=[
   {k:'teach',name:'Teaching',c:'var(--lilac)'},
   {k:'conf',name:'Conferences',c:'var(--pink)'},
   {k:'pub',name:'Publications',c:'var(--sky)'}];
-var GS='https://arxiv.org/abs/2510.13876',BR='https://arxiv.org/abs/2611.02952',BL='https://aclanthology.org/2026.babylm-main.7/';
+var GS='https://arxiv.org/abs/2510.13876',BR='https://arxiv.org/abs/2611.02952',BL='https://aclanthology.org/2026.babylm-main.7/',PZ='https://aclanthology.org/2026.babylm-main.57/';
 var YEARS=[
+ {y:2027,
+  conf:[{id:'iclr27',t:'ICLR 2027',v:'Main conference · to appear'}],
+  pub:[{id:'lrjepa',t:'Language-Reasoning JEPA […]',v:'Main conference · ICLR 2027',href:'https://arxiv.org/abs/2612.35332',b:'Language-Reasoning JEPA: A Latent World Model for Planning over Language'},
+       {t:'Spinning straw into gold […]',v:'Main conference · ICLR 2027',href:'https://arxiv.org/abs/2612.04365',b:'Spinning Straw into Gold: Small Amounts of Synthetic Derivations Improve Reasoning in Instruction-Tuned Models'}]},
  {y:2026,
-  teach:[{t:'Deep Learning and NLP',s:'including four lectures of the ML Crash Course',k:'HU Berlin · winter 2026',href:'https://ml-crash-course.github.io/',b:'Teaching Deep Learning and NLP again. The ML Crash Course is part of the course, and I gave four of its lectures.'}],
+  teach:[{t:'Deep Learning and NLP',s:'including four lectures of the ML Crash Course',k:'HU Berlin · winter 2026',href:'https://ml-crash-course.github.io/',b:'Teaching Deep Learning and NLP again. The ML Crash Course is part of the course, and I gave four of its lectures to about 150 students.'}],
   conf:[{id:'emnlp',t:'EMNLP 2026',v:'BabyLM workshop · poster'},{id:'iclrc',t:'ICLR 2026',v:'Main conference · poster'}],
   pub:[{id:'babylm',t:'What survives the BabyLM budget? […]',v:'Workshop · EMNLP 2026',href:BL,b:'What Survives the BabyLM Budget? A Controlled Study of Token Mixers and Generative Objectives'},
-       {id:'iclrp',t:'What layers when […]',v:'Main conference · ICLR 2026',href:GS,b:'What Layers When: Learning to Skip Compute in LLMs with Residual Gates'}]},
+       {t:'From puzzle-solver to language model […]',v:'Workshop · EMNLP 2026',href:PZ,b:'From Puzzle-Solver to Language Model: Recurrent Inductive Bias, Data Scale, and Benchmark Validity in BabyLM'},
+       {id:'iclrp',t:'What layers when […]',v:'Main conference · ICLR 2026',href:GS,b:'What Layers When: Learning to Skip Compute in LLMs with Residual Gates'},
+       {t:'Bidirectional latent world models',v:'Preprint · 2026',href:'https://arxiv.org/abs/2612.34388',b:'Bidirectional Latent World Models'},
+       {t:'Under-represented data […]',v:'Preprint · 2026',href:BR,b:'Balancing Representations by Identifying and Generating Under-represented Data'},
+       {t:'PACE […]',v:'Preprint · 2026',href:'https://arxiv.org/abs/2610.29545',b:'PACE: Periodic and Channel-Aligned Encoding of Four-Bit Recurrent States'}]},
  {y:2025,
-  pos:[{id:'phd',t:'PhD Researcher',k:'HU Berlin · since Oct 2025',cur:1,b:'Latent reasoning in transformers with depth adaptive inference, and reinforcement learning post training grounded in symbolic reasoning.'}],
-  teach:[{t:'Deep Learning and NLP',k:'HU Berlin · winter 2025',b:'Four lectures to about 150 students, designed the homework and ran an exercise group of about 70.'}]},
+  pos:[{id:'phd',t:'PhD Researcher',k:'HU Berlin · since Oct 2025',cur:1,b:'Latent reasoning in transformers based on JEPA world models, and reinforcement learning post training grounded in symbolic reasoning.'}],
+  teach:[{t:'Deep Learning and NLP',k:'HU Berlin · winter 2025',b:'Designed the homework exercises and led exercise groups with about 70 students.'}]},
  {cont:1,
   edu:[{id:'msc',t:'M.Sc. Artificial Intelligence',k:'Amsterdam · 2023 to 2025 · cum laude',b:'GPA 8.24. The thesis grew into the ICLR 2026 paper.'}],
   pub:[{t:'Balancing representations […]',v:'Workshop · CVPR 2025',href:BR,b:'Balancing representations with anomaly detection and diffusion. The link goes to the extended arXiv version.'},
@@ -471,7 +479,7 @@ var YEARS=[
  {y:2023,edu:[{id:'mscs',t:'Started the M.Sc.',k:'Amsterdam · Sep 2023'}]},
  {y:2022,edu:[{t:'B.Sc. Artificial Intelligence',k:'Groningen · cum laude',b:'GPA 8.5.'}],
   pos:[{t:'Software engineer',k:'Hamburg · 2019 to 2023',b:'Freelance work in Hamburg and a role at Work Digital GmbH.'}]}];
-var LINKS=[['msc','phd'],['emnlp','babylm'],['iclrc','iclrp']];
+var LINKS=[['msc','phd'],['emnlp','babylm'],['iclrc','iclrp'],['iclr27','lrjepa']];
 
 var tl=$('tl'),h='<svg class="tl-edges" id="tle"></svg><div class="tl-row tl-head"><div></div>';
 LANES.forEach(function(l){h+='<div class="cell" style="--c:'+l.c+'"><div class="uh">'+l.name+'</div></div>'});
