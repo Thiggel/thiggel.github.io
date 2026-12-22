@@ -47,6 +47,8 @@ export class World {
       yield { F, K, path }; if (path) return;
     }
   }
+  // distance to the closest inner wall
+  gap(p) { let v = 9; for (const [a, b] of this.walls) { const l = dist(a, b) ** 2, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l)); v = Math.min(v, dist(p, [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])])); } return v; }
   room(p) { return Math.floor((p[0] + 3) / 2) + 3 * Math.floor((p[1] + 3) / 2); }
   // one forward search from p, where room is the additional distance between states that a wall separates
   search(p, goal, subs, r, n = 400, room = ROOM) {
@@ -80,4 +82,33 @@ export function maze(d = .42) {
   W.rooms = (from) => { const D = { [from]: 0 }, Q = [from]; while (Q.length) { const x = Q.shift(); for (const [a, b] of doors) for (const [u, v] of [[a, b], [b, a]]) if (u === x && !(v in D)) { D[v] = D[x] + 1; Q.push(v); } } return D; };
   W.center = i => [2 * (i % 3) - 2, 2 * Math.floor(i / 3) - 2];
   return W;
+}
+
+// Planning at three time scales. One step of the highest level consists of four short movements of five time steps each.
+// The highest level compares random sequences of its steps, and the levels below follow its first step.
+export function levels(W, start, goal, subs, r, o = {}) {
+  const { n = 300, depth = 6, max = 8, m = .3 } = o, plans = [], track = [start]; let p = start, done = -1;
+  for (let k = 0; k < max && done < 0; k++) {
+    let best = null, cost = Infinity;
+    for (let i = 0; i < n; i++) {
+      const f = [p]; let t = 6.283 * r();
+      for (let h = 1; h <= depth; h++) {
+        const l = m * (.15 + .85 * Math.sqrt(r())), c = (r() - .5) * .9; t += (r() - .5) * 2.4;
+        for (let j = 0; j < 4; j++) { t += c / 4; const u = f[f.length - 1], q = [u[0] + l * Math.cos(t), u[1] + l * Math.sin(t)]; f.push(W.out(q) || W.hit(u, q) || W.gap(q) < .17 ? u : q); }
+        const e = f[f.length - 1]; let v = W.far(e, goal), to = null;
+        if (subs) for (const s of subs) { const w = dist(e, s) + .25 * s[2]; if (w < v && !W.hit(e, s)) { v = w; to = s; } }
+        if (v + .05 * h < cost) { cost = v + .05 * h; best = { path: f.slice(), to }; }
+      }
+    }
+    plans.push(best); for (let j = 1; j <= 4; j++) { track.push(best.path[j]); if (done < 0 && W.at(best.path[j], goal, .3)) { done = track.length - 1; break; } } p = track[track.length - 1];
+  }
+  return { plans, track, done };
+}
+// predictions of the highest level backward from the goal, thinned out so that each region keeps the state with the fewest steps left
+export function levelsBack(W, goal, r, o = {}) {
+  const { n = 512, depth = 5, m = .3 } = o, cell = new Map();
+  for (let i = 0; i < n; i++) { const f = [goal]; let t = 6.283 * r(), ok = true;
+    for (let k = 1; k <= depth && ok; k++) { const l = m * (.4 + .6 * Math.sqrt(r())), c = (r() - .5) * .9; t += (r() - .5) * 2.4; for (let j = 0; j < 4 && ok; j++) { t += c / 4; const u = f[f.length - 1], q = [u[0] + l * Math.cos(t), u[1] + l * Math.sin(t)]; if (W.out(q) || W.hit(u, q) || W.gap(q) < .12) ok = false; else f.push(q); }
+      if (ok) { const e = f[f.length - 1], y = Math.round(e[0] / .3) + '_' + Math.round(e[1] / .3) + (e[0] > 0) + (e[1] > 0), z = cell.get(y); if (!z || k < z[2]) cell.set(y, [e[0], e[1], k, f.slice()]); } } }
+  return [...cell.values()];
 }
