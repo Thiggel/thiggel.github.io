@@ -109,3 +109,67 @@ function planner(id, sid, both) {
   const E = { room: [51.8, 58.0, 59.8, 82.7, 'A point agent has to move to a position in another room, 75 time steps away.'], push: [45.7, 45.5, 51.3, 68.0, 'An agent has to push a block with the shape of the letter T into a target pose, 50 time steps away.'], reach: [45.0, 53.7, 52.2, 59.5, 'A jointed manipulator has to reach a target position, 100 time steps away.'], cube: [51.0, 54.8, 53.3, 56.2, 'A robotic manipulator has to move a cube to a target position, 50 time steps away.'] };
   choose('env', v => { if (v === 'maze') { bars('b6', [['Two rooms away, forward', 64.3, C.orange], ['Two rooms away, subgoals', 94.7, C.purple], ['Three rooms away, forward', 29.0, C.orange], ['Three rooms away, subgoals', 59.0, C.purple], ['At least four, forward', 6.3, C.orange], ['At least four, subgoals', 10.7, C.purple]]); say('s6', 'The forward planner receives twice the usual number of samples.'); } else { const e = E[v]; bars('b6', [['Forward planning', e[0], C.orangeF], ['Forward, more samples', e[1], C.orange], ['Forward, longer sequences', e[2], C.orange], ['Backward subgoals', e[3], C.purple]]); say('s6', e[4] + ' The first planner makes about half as many predictions as the others.'); } }, 'room');
 }
+
+/* ---------- Figure 7, two search trees ---------- */
+{
+  const S = mazeStage('f7'), { st, W } = S, ft = st.many('tube', 1200, .016, C.orangeF, { alpha: .95 }), bt = st.many('tube', 1200, .016, C.purpleF, { alpha: .95 }), bad = st.many('tube', 600, .022, C.red), fd = st.many('dot', 1200, .035, C.orange), bd = st.many('dot', 1200, .035, C.purple), path = st.group(), trail = st.group(); let job = 0, mode = 'prior', T = null; S.goal = [-1.6, 2.1];
+  const edges = (L, f) => L.filter(n => n.up >= 0 && f(n)).map(n => [P(L[n.up].p, .1), P(n.p, .1)]), wipe = () => { [ft, bt, bad, fd, bd].forEach(m => m.set([])); st.clear(path); st.clear(trail); S.la.show(true); };
+  const draw = t => { ft.set(edges(t.F, () => true)); bt.set(edges(t.K, n => !n.bad)); bad.set(edges(t.K, n => n.bad)); fd.set(t.F.map(n => P(n.p, .1))); bd.set(t.K.map(n => P(n.p, .1))); };
+  const line = (L, r, c, y) => { const Q = L.filter((q, i) => !i || dist(q, L[i - 1]) > .02); if (Q.length > 1) st.tube(Q.map(q => P(q, y)), r, c, { to: path, glow: .15, n: 160 }); };
+  const build = async () => {
+    const own = ++job; T = null; $('#run7').disabled = true; wipe(); S.place(); say('s7', 'The two trees are being extended.'); let t = null, k = 0;
+    for (const x of W.trees(S.start, S.goal, rng(rndSeed()), mode === 'prior')) { t = x; if (k++ < 24 || k % 6 === 0 || t.path) { draw(t); await wait(70); if (own !== job) return; } }
+    T = t; $('#run7').disabled = false; if (!t.path) { say('s7', 'The two trees <b>have not met</b> within the permitted number of rounds.'); return; }
+    line(t.path, .04, C.ink, .17); const w = t.path.slice(1).filter((q, i) => W.hit(t.path[i], q)).length;
+    say('s7', `The trees <b>meet</b> and yield a path of ${t.path.length - 1} steps from the agent to the goal.` + (w ? ` However, the path contains <b>${w === 1 ? 'one step' : w + ' steps'} through a wall</b>, so that the agent cannot follow it.` : ''));
+  };
+  const run = async () => {
+    if (!T) return; const own = ++job, r = rng(rndSeed()); S.place(); S.la.show(true); st.clear(trail); $('#run7').disabled = true; const L = T.path || [], subs = T.K.map(n => [...n.p, n.d]).concat(L.map((p, i) => [...p, L.length - 1 - i])); let p = S.start; const past = [p]; let done = false;
+    for (let i = 0; i < 40 && !done; i++) {
+      const q = W.search(p, S.goal, subs, r, 300).best[1], a = p; if (dist(p, q) > .01) st.tube([P(p, .22), P(q, .22)], .045, C.orange, { to: trail, glow: .15 }); p = q; past.push(p);
+      await st.tween(150, t => S.agent.position.set(...P([a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t], .19))); if (own !== job) return; await wait(30); if (own !== job) return;
+      done = dist(p, S.goal) < STEP / 2 + .05; const M = past.slice(-9); if (!done && M.length > 8 && M.every(u => dist(u, p) < .8)) break;
+    }
+    if (done) S.la.show(false); $('#run7').disabled = false; say('s7', done ? `The agent <b>reaches the goal</b> after ${past.length - 1} actions.` : `The agent <b>does not reach the goal</b>, because ${L.slice(1).some((q, i) => W.hit(L[i], q)) ? 'the subgoals suggest a path that a wall blocks' : 'a subgoal behind a wall appears closer than it is'}.`);
+  };
+  S.moved = () => { job++; T = null; $('#run7').disabled = true; wipe(); }; S.dropped = build; st.o.ready = build; let init = true;
+  choose('mode7', m => { mode = m; if (init) { init = false; return; } build(); }, 'prior'); $('#run7').onclick = run; $('#again7').onclick = build; $('#new7').onclick = () => { S.random(); build(); };
+}
+
+/* ---------- Figure 8, tree search in the maze ---------- */
+{
+  const D = [[57.0, 94.0, 97.3, 89.0, 36.3], [25.0, 58.3, 69.3, 41.3, 4.3], [5.0, 12.7, 15.0, 9.7, 0.7]];
+  choose('dist8', k => { const d = D[k]; bars('b8', [['Forward planning', d[0], C.orange], ['Backward subgoals', d[1], C.purple], ['Two trees with prior', d[2], C.green], ['Two trees, random actions', d[3], C.greenF], ['Forward tree only', d[4], C.orangeF]]); }, '1');
+}
+
+/* ---------- Figure 9, three time scales ---------- */
+{
+  const walls = [[[-2, 0], [0, 0]], [[0, 0], [.55, 0]], [[1.35, 0], [2, 0]], [[0, -2], [0, -1.4]], [[0, -.6], [0, .6]], [[0, 1.4], [0, 2]]], W = new World(2, 2, walls), st = new Stage('f9', { eye: [0, 7.4, 3.9], look: [0, 0, .05], fov: 27, ratio: 1.95, narrow: 1.2, tight: .7, turn: .5, span: 5 });
+  st.box(4.1, .1, 4.1, C.floor, [0, -.05, 0], { r: .02 }); const wall = (a, b, c) => { const l = dist(a, b), m = st.box(l + .1, .32, .1, c || C.wall, [(a[0] + b[0]) / 2, .16, -(a[1] + b[1]) / 2], { r: .03 }); m.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]); return m; };
+  wall([-2, 0], [-1.35, 0]); wall([-.55, 0], [0, 0]); wall([-1.3, 0], [-.6, 0], C.redF); walls.slice(1).forEach(w => wall(...w)); [[[-2, -2], [2, -2]], [[2, -2], [2, 2]], [[2, 2], [-2, 2]], [[-2, 2], [-2, -2]]].forEach(w => wall(...w)); const cl = st.label('closed door', [-.95, .3, 0], 'tag sm r').by(.12, 1);
+  const way = [[-1.45, .95], [-.7, 1.05], [0, 1], [.75, .85], [.98, 0], [.8, -.8], [0, -1], [-.75, -1.05], [-1.4, -1.15]], curve = new THREE.CatmullRomCurve3(way.map(p => new THREE.Vector3(...P(p, .1)))), N = 120, at = t => { const v = curve.getPointAt(clamp(t / N, 0, 1)); return [v.x, v.y, v.z]; };
+  const goal = way[way.length - 1], star = st.solid(st.star(.2, C.green, P(goal, .06)), .2); st.label('goal', star, 'tag sm g').by(.2, 1); st.tube(Array.from({ length: 80 }, (_, i) => at(i / 79 * N)), .012, C.dim, { n: 160 });
+  const ag = st.solid(st.ball(.13, C.orange, at(0), { glow: .15 }), .13); st.label('agent', ag, 'tag sm o').by(.14, -1);
+  const ring = (r, c) => { const m = st.add(new THREE.Mesh(new THREE.TorusGeometry(r, .026, 10, 48), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .15 }))); m.rotation.x = Math.PI / 2; return m; };
+  const LV = [[20, ring(.27, C.blue), 'highest level', 'b', .27], [10, ring(.18, C.gold), 'middle level', 'y', .18], [5, ring(.09, C.red), 'lowest level', 'r', .09]].map(([s, m, t, c, r]) => ({ s, m, l: st.label(t, m, 'tag sm ' + c).by(r, 1) })), marks = st.many('dot', 7, .05, C.blue);
+  marks.set(Array.from({ length: 7 }, (_, i) => at(i * 20)));
+  // backward steps of the highest level, each of which consists of four short movements
+  const back = st.many('tube', 2600, .008, C.purpleF, { alpha: .9 }), dots = st.many('dot', 500, .034, C.purple), r = rng(7), E = [], Q = [];
+  for (let i = 0; i < 34; i++) { let p = goal, t = 6.283 * r(), ok = true; for (let k = 0; k < 5 && ok; k++) { for (let j = 0; j < 4 && ok; j++) { t += (r() - .5) * 1.1; const q = [p[0] + .25 * Math.cos(t), p[1] + .25 * Math.sin(t)]; if (W.out(q) || W.hit(p, q)) { t += 1.6 + r() * 3; j--; if (r() < .04) ok = false; continue; } E.push([P(p, .07), P(q, .07)]); p = q; } if (ok) Q.push(P(p, .08)); } }
+  let on = false; const draw = () => { const t = +$('#t9').value, nx = s => Math.min(N, Math.floor(t / s) * s + s); $('#t9v').textContent = t; ag.position.set(...at(t)); ag.position.y = .15; const p = LV.map(L => nx(L.s)); LV.forEach((L, i) => { const v = at(p[i]); L.m.position.set(v[0], .1, v[2]); L.m.visible = t < N; L.l.show(t < N && (i === 0 || p[i] !== p[i - 1])); }); back.set(on ? E : []); dots.set(on ? Q : []); st.dirty();
+    say('s9', on ? 'The <b>purple states</b> are backward predictions of the highest level. They allow this level to select a state from which the goal can be reached.' : t >= N ? 'The agent has reached the goal.' : `The next states of the three levels lie at the time steps <b>${p[0]}</b>, <b>${p[1]}</b> and <b>${p[2]}</b>.`); };
+  $('#t9').oninput = draw; choose('mode9', m => { on = m === 'on'; draw(); }, 'off'); bars('b9', [['Original planner', 65.5, C.blueF], ['Original, more samples', 64.8, C.blue], ['With backward subgoals', 80.3, C.purple]]);
+}
+
+/* ---------- Figure 10, latent variable ---------- */
+{
+  const st = new Stage('f10', { eye: [0, 6.6, 4.4], look: [0, 0, .05], fov: 27, ratio: 2.2, narrow: 1.55, tight: .88, turn: .45, span: 6 }), s = [1.5, 0], a = 1.35, prev = [[s[0] - a, 1], [s[0] - a, -1]], mean = [s[0] - a, 0];
+  st.box(6.1, .1, 3.5, C.floor, [0, -.05, 0], { r: .02 }); for (const [w, d, x, z] of [[6.2, .1, 0, -1.75], [6.2, .1, 0, 1.75], [.1, 3.5, -3.05, 0], [.1, 3.5, 3.05, 0]]) st.box(w, .3, d, C.wall, [x, .15, z], { r: .03 });
+  const later = st.solid(st.ball(.17, C.blue, P(s, .17), { glow: .12 }), .17); st.label('later state', P([s[0] + (phone ? .85 : .75), 0], .17), 'tag b');
+  prev.forEach((p, i) => { st.solid(st.ball(.17, C.blueF, P(p, .17), { alpha: .55 }), .17); const d = [s[0] - p[0], s[1] - p[1]]; st.arrow(P([p[0] + .17 * d[0], p[1] + .17 * d[1]], .14), P([p[0] + .84 * d[0], p[1] + .84 * d[1]], .14), C.blueF, { r: .028 }); st.label('possible<span class="w"> previous position</span>', P([p[0] - (phone ? .75 : 1.25), p[1]], .17), 'b'); });
+  const b = st.ball(.12, C.purple, P(mean, .2), { glow: .2 }), lb = st.label('average', b, 'tag p').by(.14, 1), g = st.group(); st.solid(b, .12); let mode = 'one'; const f = u => [mean[0] + .05 * Math.sin(3 * u), Math.tanh(3.2 * u) * (.96 + .05 * Math.abs(u) / 2)];
+  const draw = () => { const u = +$('#u10').value, one = mode === 'one'; $('#u10v').textContent = u.toFixed(1); $('#u10').disabled = $('#draw10').disabled = one; $('#ul10').style.opacity = one ? .45 : 1; const p = one ? mean : f(u); b.position.set(...P(p, .26)); lb.set(one ? 'average' : 'prediction').by(.14, !one && p[1] > 0 ? 1 : -1); st.dirty();
+    say('s10', one ? 'The single prediction lies <b>between</b> the two possible positions, where the agent has never been.' : Math.abs(u) < .35 ? 'Values near zero lie at the transition between the two possibilities and are rarely drawn.' : 'The value of the latent variable <b>selects one</b> of the two possible positions.'); };
+  $('#u10').oninput = () => { st.clear(g); draw(); }; $('#draw10').onclick = async () => { st.clear(g); let k = 0; for (let i = 0; i < 8; i++) { const u = (Math.random() < .5 ? -1 : 1) * (.7 + .9 * Math.random()), p = f(u), q = [p[0] + (Math.random() - .5) * .42, p[1] + (Math.random() - .5) * .3]; k += u > 0; st.ball(.06, C.purple, P(q, .36), { to: g, glow: .15 }); await wait(110); } say('s10', `Of the eight predictions, <b>${k}</b> describe the upper position and <b>${8 - k}</b> the lower one.`); };
+  choose('mode10', m => { mode = m; st.clear(g); draw(); }, 'one');
+}

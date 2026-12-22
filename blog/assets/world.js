@@ -29,6 +29,22 @@ export class World {
     const cell = new Map(); for (const s of subs) { const k = Math.round(s[0] / .22) + '_' + Math.round(s[1] / .22) + '_' + this.room(s), o = cell.get(k); if (!o || s[2] < o[2]) cell.set(k, s); }
     return { paths, subs: [...cell.values()] };
   }
+  // two search trees, one forward from the start and one backward from the goal, extended round by round until they meet
+  *trees(start, goal, r, prior, o = {}) {
+    const n = o.n ?? 2, A = 8, F = [{ p: start, up: -1, d: 0 }], K = [{ p: goal, up: -1, d: 0 }], near = (T, q) => { let b = 0, v = Infinity; T.forEach((t, i) => { const d = this.far(t.p, q); if (d < v) { v = d; b = i; } }); return [b, v]; };
+    const act = () => { const t = 6.283 * r(), m = STEP * (.6 + .45 * r()); return [m * Math.cos(t), m * Math.sin(t)]; };
+    const next = (T, p) => { const a = act(); if (T === F) return this.step(p, a); const q = [p[0] - a[0], p[1] - a[1]]; if (this.out(q)) return null; return prior && this.hit(q, p) ? null : q; };
+    for (let k = 0; k < (o.rounds ?? 500); k++) {
+      for (const [T, O] of [[F, K], [K, F]]) for (let i = 0; i < n; i++) {
+        const meet = i < n / 2, aim = O[Math.floor(r() * O.length)].p, u = meet ? near(T, aim)[0] : Math.floor(r() * T.length); let best = null, v = -Infinity;
+        for (let j = 0; j < A; j++) { const q = next(T, T[u].p); if (!q) continue; const c = meet ? -this.far(q, aim) : near(T, q)[1]; if (c > v) { v = c; best = q; } }
+        if (best && near(T, best)[1] > .24) T.push({ p: best, up: u, d: T[u].d + 1, bad: this.hit(T[u].p, best) });
+      }
+      let m = null, c = Infinity; F.forEach((f, i) => K.forEach((b, j) => { if (dist(f.p, b.p) < .3 && !this.hit(f.p, b.p) && f.d + b.d < c) { c = f.d + b.d; m = [i, j]; } }));
+      let path = null; if (m) { path = []; for (let i = m[0]; i >= 0; i = F[i].up) path.unshift(F[i].p); for (let j = m[1]; j >= 0; j = K[j].up) path.push(K[j].p); }
+      yield { F, K, path }; if (path) return;
+    }
+  }
   room(p) { return Math.floor((p[0] + 3) / 2) + 3 * Math.floor((p[1] + 3) / 2); }
   // one forward search from p
   search(p, goal, subs, r, n = 400) {
