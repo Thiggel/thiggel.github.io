@@ -48,3 +48,4 @@ footer{border-top:1px solid var(--line);padding:26px 24px 44px;text-align:center
 @media(max-width:620px){.eq{font-size:18.5px}.eq>div{gap:12px 5px}.eq .tm>small{font-size:13px}}
 
 .call{font:500 23px/1.4 var(--display);color:var(--ink);margin:30px auto}
+.mail{color:var(--blue);font-weight:700}
