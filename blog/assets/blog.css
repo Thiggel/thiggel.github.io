@@ -47,5 +47,4 @@ footer{border-top:1px solid var(--line);padding:26px 24px 44px;text-align:center
 .eq .un{display:inline-flex;flex-direction:column;align-items:center;line-height:1;margin:0 3px}.eq .un small{font-size:.56em;height:1.05em;line-height:1.05}.eq .fr2{vertical-align:middle;display:inline-flex;flex-direction:column;align-items:center;font-size:.78em;line-height:1.1;margin-right:4px}.eq .fr2>span:first-child{border-bottom:1.2px solid;padding:0 4px}
 @media(max-width:620px){.eq{font-size:18.5px}.eq>div{gap:12px 5px}.eq .tm>small{font-size:13px}}
 
-.call{font:500 23px/1.4 var(--display);color:var(--ink);margin:30px auto}
 .mail{color:var(--blue);font-weight:700}
