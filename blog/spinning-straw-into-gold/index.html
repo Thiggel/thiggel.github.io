@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spinning Straw into Gold: Small Amounts of Synthetic Derivations Improve Reasoning in Instruction-Tuned Models | Filipe Laitenberger</title>
+<meta name="description" content="Logic puzzles that a short program writes and solves improve the reasoning of a language model, although they contain no knowledge about the world.">
+<meta name="author" content="Filipe Laitenberger">
+<link rel="canonical" href="https://thiggel.github.io/blog/spinning-straw-into-gold/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Spinning Straw into Gold: Small Amounts of Synthetic Derivations Improve Reasoning in Instruction-Tuned Models">
+<meta property="og:description" content="Logic puzzles that a short program writes and solves improve the reasoning of a language model, although they contain no knowledge about the world.">
+<meta property="og:url" content="https://thiggel.github.io/blog/spinning-straw-into-gold/">
+<meta property="og:image" content="https://thiggel.github.io/blog/assets/spinning-straw-into-gold.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Spinning Straw into Gold: Small Amounts of Synthetic Derivations Improve Reasoning in Instruction-Tuned Models", "author": {"@type": "Person", "name": "Filipe Laitenberger", "url": "https://thiggel.github.io/"}, "datePublished": "2026-12-22", "url": "https://thiggel.github.io/blog/spinning-straw-into-gold/"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/blog.css">
+<link rel="modulepreload" href="../assets/three.module.min.js">
+</head>
+<body>
+<header class="top"><nav class="bar"><a href="../../">Filipe Laitenberger</a><a href="../">Blog</a></nav>
+<div class="head"><div class="venue">ICLR 2027</div><h1>Spinning Straw into Gold: Small Amounts of Synthetic Derivations Improve Reasoning in Instruction-Tuned Models</h1><p class="by">Filipe Laitenberger, Dawid Jan Kopiczko, Patrick Haller, Yuki M. Asano, Alan Akbik</p><div class="btns"><a href="https://arxiv.org/abs/2612.04365" target="_blank" rel="noopener">arXiv</a><a href="https://github.com/Thiggel/Spinning-Straw-into-Gold" target="_blank" rel="noopener">Code</a></div></div></header>
+<main><article>
+<p class="first">Language models learn to reason mainly from examples of good reasoning, which are expensive to collect and difficult to verify. In this post, we show that a much simpler source is also helpful. If a small part of the training examples is replaced with logic puzzles that a short program has generated and solved, the model improves on several reasoning benchmarks, although the puzzles contain no knowledge about the world.</p>
+
+<h2>Learning from examples of instructions</h2>
+<p>A language model is usually trained in two stages. During the first stage, it learns to continue large amounts of text from the internet. Subsequently, it is trained on a smaller collection of questions with suitable answers, which is known as instruction tuning, so that it learns to follow requests. Some of these answers contain explicit reasoning, for example the intermediate steps of a calculation.</p>
+<p>Such examples are written by people or by other language models, and it is often unclear whether every intermediate step is correct. We therefore examine examples in which correctness can be guaranteed, because both the problem and its solution are produced by a program.</p>
+
+<h2>Generating a puzzle</h2>
+<p>Each puzzle describes a few objects with invented properties. Some facts are given, for example that object 3 is "ruby", together with several rules of the form "if this fact and that fact hold, then a third fact holds". A sequence of such rules leads from the given facts to the answer. Since the words are combined at random, the answer cannot be guessed from general knowledge, so that it has to be derived step by step.</p>
+<p>In Figure 1, you can generate puzzles of different lengths and follow the derivation. In addition, the solution can be displayed in English or in a compact formal notation, since we use both versions for training.</p>
+<figure><div class="panel"><div id="f1"></div><div class="ui"><label class="sl">Length of the derivation <input id="len" type="range" min="2" max="7" value="4"><output id="lenv"></output></label><div class="grp"><button id="new1">New puzzle</button><button id="next1" class="go">Derive the next fact</button></div><div class="grp" id="lang" role="group" aria-label="Notation"><button value="en">English</button><button value="fo">Formal</button></div><p class="say" id="s1" aria-live="polite"></p></div><div class="doc" id="d1"></div></div>
+<figcaption><b>Figure 1.</b> A generated puzzle. <span class="fb">Blue facts</span> are given, whereas <span class="fy">golden facts</span> have been derived. The <span class="fg">green fact</span> is the answer. The puzzles in the paper use up to 25 steps.</figcaption></figure>
+
+<h2>Checking a derivation</h2>
+<p>Because every step follows from explicit rules, a second program can check whether a derivation is valid. For this purpose, it reads the lines from top to bottom and accepts a line only if all facts that it requires have already been established. You can test this by removing a line in Figure 2, which also invalidates all later lines that depend on it.</p>
+<figure><div class="panel"><div id="f2"></div><div class="doc" id="d2" style="max-height:none"></div><div class="ui"><div class="grp"><button id="re2">Restore all lines</button><button id="new2">New puzzle</button></div><p class="say" id="s2" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 2.</b> A program that checks derivations. Select a line of the text to remove it.</figcaption></figure>
+<p>We use this program to evaluate the answers of the trained models, for which it determines whether the whole derivation is correct.</p>
+
+<h2>Replacing a small part of the training data</h2>
+<p>We start from a collection of 100,000 instruction examples and replace a certain share of them with generated derivations. The total number of examples remains the same, so that a model that is trained on the new mixture does not receive more training. Afterwards, we compare it with a baseline that was trained on the original collection.</p>
+<p>The benchmarks in Figure 3 are independent of our generator. ProofWriter (Tafjord et al., 2021) and FOLIO (Han et al., 2024) contain logical conclusions in natural language, BIG-Bench Hard (Suzgun et al., 2023) contains various difficult tasks, of which we show those that require a sequence of steps, and GPQA consists of science questions at graduate level (Rein et al., 2024). You can select a share to see how the accuracy changes.</p>
+<figure><div class="panel"><div id="f3"></div><div class="ui"><div class="grp" id="share" role="group" aria-label="Share of derivations"><span>Share of derivations</span><button value="0">0%</button><button value="1">1%</button><button value="5">5%</button><button value="10">10%</button><button value="25">25%</button></div></div><div id="b3"></div><div class="ui"><p class="say" id="s3" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 3.</b> Accuracy on reasoning benchmarks for Qwen2.5-7B, a model with seven billion parameters, with formal derivations. Each block represents 100 training examples, and <span class="fy">golden blocks</span> contain derivations. The black mark shows the baseline.</figcaption></figure>
+<p>On ProofWriter problems with three steps, a share of five percent already increases the accuracy by more than ten points. A larger model does not have the same effect, since the baselines with 14 and 32 billion parameters reach only 33.0 and 33.6 percent on these problems. At the same time, the accuracy on general knowledge and on simple mathematics hardly changes, whereas the accuracy on one of two programming benchmarks decreases by up to four points.</p>
+
+<h2>Keeping track of intermediate values</h2>
+<p>One reason for the improvement becomes visible in the task "web of lies". Several people make statements about each other, and the model has to determine whether the last person tells the truth. To solve this task, it is necessary to maintain one intermediate value over the whole sequence, since a single error changes all subsequent results. You can change the statements in Figure 4 to observe this effect.</p>
+<figure><div class="panel"><div id="f4"></div><div class="ui"><p class="say" id="s4" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 4.</b> A sequence of statements. Select a person to change the statement of this person. <span class="fg">Green</span> people tell the truth, whereas <span class="fr">red</span> people lie.</figcaption></figure>
+<p>The baseline solves 85.5 percent of these problems. When a tenth of the training examples consists of formal derivations, this value increases to 97.6 percent. The intermediate values that the model writes also remain correct more often along the sequence.</p>
+
+<h2>Which part of the derivations is responsible</h2>
+<p>To understand the source of the improvement, we replace the derivations with other content of the same amount. In the first variant, only the final answers are retained, while in the second one, the lines of each derivation are shuffled. A third variant contains step by step procedures without any logical rules, such as sorting a list. In the last variant, further reasoning examples from the original collection take the place of the derivations.</p>
+<figure><div class="panel"><div class="ui" style="border:0"><div class="grp" id="abl" role="group" aria-label="Benchmark"><button value="0">Logical conclusions</button><button value="1">Tracking objects</button><button value="2">Web of lies</button></div></div><div id="b5"></div><div class="ui"><p class="say" id="s5" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 5.</b> Change of the accuracy compared to the baseline, in percentage points. A quarter of the training examples is replaced in each case.</figcaption></figure>
+<p>The results differ considerably between the tasks. For logical conclusions, shuffled lines are as useful as ordered ones, which suggests that this improvement does not require a correct order of the steps. When objects have to be tracked, however, the shuffled lines provide only a small benefit. Since procedures without logic are almost as effective for this task, the model appears to learn there how to maintain an intermediate result over several steps. For the web of lies, however, these procedures provide less than half of the improvement, so that the logical content itself is important.</p>
+
+<h2>Long derivations</h2>
+<p>We finally examine new puzzles of the same type that require 25 steps. The baseline almost never produces a valid derivation for them, although each individual step is simple. After training with a small share of derivations, the model solves nearly all of these puzzles.</p>
+<figure><div class="panel"><div id="b6"></div></div>
+<figcaption><b>Figure 6.</b> Valid derivations for new puzzles with 25 steps, by the share of formal derivations in the training data.</figcaption></figure>
+
+<h2>Limitations</h2>
+<p>The improvement on ProofWriter has a second cause besides better reasoning. The baseline answers "true" too often, and the derivations partly correct this tendency. Moreover, the effect depends on the original collection of instructions and on the model, and the accuracy on ProofWriter even decreases in some combinations. Nevertheless, the derivations are inexpensive, since 40,000 of them can be generated in about two minutes on a single processor core.</p>
+
+<section class="refs"><h2>References</h2>
+<p>Filipe Laitenberger, Dawid Jan Kopiczko, Patrick Haller, Yuki M. Asano and Alan Akbik (2027). Spinning Straw into Gold: Small Amounts of Synthetic Derivations Improve Reasoning in Instruction-Tuned Models. International Conference on Learning Representations. doi 10.48550/arXiv.2612.04365</p>
+<p>Simeng Han, Hailey Schoelkopf, Yilun Zhao, Zhenting Qi, Martin Riddell, Wenfei Zhou, James Coady, David Peng, Yujie Qiao, Luke Benson et al. (2024). FOLIO: Natural Language Reasoning with First-Order Logic. Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing, pages 22017 to 22031. doi 10.18653/v1/2024.emnlp-main.1229</p>
+<p>David Rein, Betty Li Hou, Asa Cooper Stickland, Jackson Petty, Richard Yuanzhe Pang, Julien Dirani, Julian Michael and Samuel R. Bowman (2024). GPQA: A Graduate-Level Google-Proof Q&amp;A Benchmark. First Annual Conference on Language Modeling (COLM 2024), pages 6092 to 6122. doi 10.52202/087200-0250</p>
+<p>Mirac Suzgun, Nathan Scales, Nathanael Schärli, Sebastian Gehrmann, Yi Tay, Hyung Won Chung, Aakanksha Chowdhery, Quoc Le, Ed Chi, Denny Zhou and Jason Wei (2023). Challenging BIG-Bench Tasks and Whether Chain-of-Thought Can Solve Them. Findings of the Association for Computational Linguistics: ACL 2023, pages 13003 to 13051. doi 10.18653/v1/2023.findings-acl.824</p>
+<p>Oyvind Tafjord, Bhavana Dalvi and Peter Clark (2021). ProofWriter: Generating Implications, Proofs, and Abductive Statements over Natural Language. Findings of the Association for Computational Linguistics: ACL-IJCNLP 2021, pages 3621 to 3634. doi 10.18653/v1/2021.findings-acl.317</p>
+</section>
+
+</article></main>
+<footer><a href="../">All posts</a></footer>
+<script type="module" src="spinning-straw-into-gold.js"></script>
+</body>
+</html>

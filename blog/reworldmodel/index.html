@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bidirectional Latent World Models | Filipe Laitenberger</title>
+<meta name="description" content="A world model that also predicts backward in time can propose its own intermediate goals, which makes distant goals reachable for its planner.">
+<meta name="author" content="Filipe Laitenberger">
+<link rel="canonical" href="https://thiggel.github.io/blog/reworldmodel/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Bidirectional Latent World Models">
+<meta property="og:description" content="A world model that also predicts backward in time can propose its own intermediate goals, which makes distant goals reachable for its planner.">
+<meta property="og:url" content="https://thiggel.github.io/blog/reworldmodel/">
+<meta property="og:image" content="https://thiggel.github.io/blog/assets/reworldmodel.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Bidirectional Latent World Models", "author": {"@type": "Person", "name": "Filipe Laitenberger", "url": "https://thiggel.github.io/"}, "datePublished": "2026-12-22", "url": "https://thiggel.github.io/blog/reworldmodel/"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/blog.css">
+<link rel="modulepreload" href="../assets/three.module.min.js">
+</head>
+<body>
+<header class="top"><nav class="bar"><a href="../../">Filipe Laitenberger</a><a href="../">Blog</a></nav>
+<div class="head"><div class="venue">Preprint · 2026</div><h1>Bidirectional Latent World Models</h1><p class="by">Filipe Laitenberger, Patrick Haller, Alan Akbik</p><div class="btns"><a href="https://arxiv.org/abs/2612.34388" target="_blank" rel="noopener">arXiv</a></div></div></header>
+<main><article>
+<p class="first">An agent that can predict the consequences of its actions is able to compare many plans before it moves. However, this comparison becomes unreliable when the goal lies far away, because none of the predicted plans arrives there. In this post, we explain why this happens and how a model that additionally predicts backward in time, starting from the goal, can reach more distant goals.</p>
+
+<h2>Predicting the outcome of an action</h2>
+<p>Suppose that a small agent sees its surroundings through a camera and has to decide where to move. A world model is a neural network that estimates what will happen after a given action, so that the agent can examine a plan without executing it (Ha and Schmidhuber, 2018). Since most details of an image are irrelevant for this purpose, many recent world models do not predict the next image. Instead, they compress each image into a list of numbers, which we call its state, and predict how this list changes.</p>
+<p>Figure 1 shows the two networks that are involved. While the encoder turns an image into a state, the predictor receives a state together with an action and returns the state that should follow. Because the output has the same form as the input, the predictor can be applied again to its own output, which yields the outcome of a whole sequence of actions.</p>
+<figure><div class="panel"><div id="f1"></div><div class="ui"><label class="sl">Direction of the action <input id="ang" type="range" min="0" max="350" step="10" value="30"><output id="angv"></output></label><div class="grp"><button id="more" class="go">Predict one more action</button><button id="less">Start again</button></div><p class="say" id="s1" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 1.</b> A world model with an encoder and a predictor. The height of each block stands for one number of the state. The room on the right shows which position the predicted state describes.</figcaption></figure>
+
+<h2>Planning with forward predictions</h2>
+<p>Such a model can be used for planning if the goal is also given as an image. The planner samples several hundred random action sequences, predicts the state in which each of them ends, and selects the sequence with the end closest to the goal. In the paper, this search is repeated several times around the best sequences, which is known as the cross-entropy method (Rubinstein and Kroese, 2004). Subsequently, the agent executes only the first action of this sequence, observes where it actually is, and searches again.</p>
+<p>In Figure 2, this procedure runs in a maze of nine rooms, where each <span class="fo">orange line</span> is one predicted sequence. You can drag the agent and the <span class="fg">goal</span> to other positions before you start the search. While the agent usually arrives when the goal lies in a neighbouring room, it often stops at a wall when the goal is several rooms away.</p>
+<figure><div class="panel"><div id="f2"></div><div class="ui"><div class="grp"><button id="run2" class="go">Start the agent</button><button id="new2">New random goal</button></div><p class="say" id="s2" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 2.</b> Forward planning in a maze. The thick orange line is the selected sequence, and the dark line is the path of the agent.</figcaption></figure>
+
+<h2>The difficulty of distant goals</h2>
+<p>There are two reasons for this behaviour. First, every sequence covers only a few actions, since prediction errors accumulate over longer sequences. A distant goal therefore lies beyond the end of all of them. Second, the planner then has to decide which of these ends is the most promising one, for which it only knows how similar each end is to the goal. This similarity can be misleading, because two positions on opposite sides of a wall may be close to each other although the path between them is long.</p>
+<figure><div class="panel"><div id="f3"></div><div class="ui"><p class="say" id="s3" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 3.</b> Distance and path length. Drag the agent or the goal to compare the <span class="fr">direct distance</span> with the <span class="fb">shortest path</span> through the doors.</figcaption></figure>
+<p>Sampling more sequences or predicting further ahead improves the result only slightly, since all sequences still start at the current position. A more effective remedy would be an intermediate goal, or subgoal, that lies within reach and from which the final goal can be reached as well. The question is thus where such subgoals can be obtained.</p>
+
+<h2>Predicting backward in time</h2>
+<p>A world model learns from recorded movements, in which both the state before and the state after each action are known. Consequently, the same recordings can also teach the model the opposite task, namely to estimate which state came before. Our model, which we call ReWorldModel, uses one predictor for both tasks and indicates the direction with an additional learned input, so that the backward task requires only two new vectors of parameters.</p>
+<p>When the <span class="fp">backward prediction</span> starts at the goal, it returns a position from which the goal could have been reached with the given action. Some of these positions are impossible, for example if the action would have led through a wall. The model can detect many such errors itself, since a correct backward step has to be reversible. It therefore predicts <span class="fo">one step forward</span> from the new position and keeps this position only if the result lies close to where the backward step began. In the environments of the paper, this check changes the success rate only slightly, since the trained model rarely makes such errors.</p>
+<figure><div class="panel"><div id="f4"></div><div class="ui"><label class="sl">Direction of the action <input id="ang4" type="range" min="0" max="355" step="5" value="150"><output id="ang4v"></output></label><p class="say" id="s4" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 4.</b> A backward step and its check. The ring marks the tolerance within which the forward prediction has to end.</figcaption></figure>
+
+<h2>Planning with subgoals</h2>
+<p>We now apply the backward prediction repeatedly with random actions, starting from the goal. This yields many <span class="fp">purple states</span>, and for each of them we know how many actions are left until the goal. The forward search can therefore select a sequence that ends near any of these states, whereas it previously had to find one that ends near the goal itself. In addition, a small penalty for every remaining action makes states near the goal more attractive.</p>
+<p>In Figure 5, you can place the goal yourself and compare both planners from the same position. Moreover, the last button allows you to test several goals in every room, so that you can see how many of them each planner reaches.</p>
+<figure><div class="panel"><div id="f5"></div><div class="ui"><div class="grp" id="mode5" role="group" aria-label="Planner"><button value="fwd">Forward only</button><button value="both">Both directions</button></div><div class="grp"><button id="run5" class="go">Start the agent</button><button id="new5">New random goal</button><button id="all5">Test every room</button></div><p class="say" id="s5" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 5.</b> Planning with subgoals. The figures in this post use a small simulation with exact predictions, which makes the task easier than in the paper, where the predictions come from a network that was trained on images.</figcaption></figure>
+<p>In this simulation, the subgoals are most useful for goals at a medium distance, because the forward and the backward predictions then meet in between. If the goal is very far away, however, the purple states do not extend far enough, so that both planners fail.</p>
+
+<h2>Results</h2>
+<p>In the paper, we train ReWorldModel on images from four environments of LeWorldModel (Maes et al., 2026) and from a maze with nine rooms. Since the backward predictions require additional computation, we compare our planner with forward planners that receive at least as many predictions. Figure 6 reports how often each planner reaches a distant goal.</p>
+<figure><div class="panel"><div class="ui" style="border:0"><div class="grp" id="env" role="group" aria-label="Environment"><button value="room">Two rooms</button><button value="push">Pushing a block</button><button value="reach">Reaching</button><button value="cube">Moving a cube</button><button value="maze">Nine-room maze</button></div></div><div id="b6"></div><div class="ui"><p class="say" id="s6" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 6.</b> Success rate for distant goals. All planners use the same trained model.</figcaption></figure>
+<p>Backward subgoals improve the success rate in all environments, although the gain is small for the cube, where forward planning already succeeds in about half of the attempts. A separate backward predictor can also be added to a world model that has already been trained. In this case the original model remains unchanged, while most of the improvement is preserved in the two environments that we tested.</p>
+<p>Our experiments also show two limitations. Goals that are at least four rooms away are rarely reached by any planner, since random backward predictions seldom extend that far. In addition, we have only studied simulated environments in which the goal is given as an image.</p>
+
+<section class="refs"><h2>References</h2>
+<p>Filipe Laitenberger, Patrick Haller and Alan Akbik (2026). Bidirectional Latent World Models. arXiv preprint. doi 10.48550/arXiv.2612.34388</p>
+<p>David Ha and Jürgen Schmidhuber (2018). Recurrent World Models Facilitate Policy Evolution. Advances in Neural Information Processing Systems 31. doi 10.48550/arXiv.1809.01999</p>
+<p>Lucas Maes, Quentin Le Lidec, Damien Scieur, Yann LeCun and Randall Balestriero (2026). LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels. Advances in Neural Information Processing Systems 39. doi 10.48550/arXiv.2603.19312</p>
+<p>Reuven Y. Rubinstein and Dirk P. Kroese (2004). The Cross-Entropy Method: A Unified Approach to Combinatorial Optimization, Monte-Carlo Simulation and Machine Learning. Springer. doi 10.1007/978-1-4757-4321-0</p>
+</section>
+
+</article></main>
+<footer><a href="../">All posts</a></footer>
+<script type="module" src="reworldmodel.js"></script>
+</body>
+</html>

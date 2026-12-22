@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Language-Reasoning JEPA: A Latent World Model for Planning over Language | Filipe Laitenberger</title>
+<meta name="description" content="A model that predicts where each reasoning step leads can compare several steps in advance before it writes the next one.">
+<meta name="author" content="Filipe Laitenberger">
+<link rel="canonical" href="https://thiggel.github.io/blog/lr-jepa/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Language-Reasoning JEPA: A Latent World Model for Planning over Language">
+<meta property="og:description" content="A model that predicts where each reasoning step leads can compare several steps in advance before it writes the next one.">
+<meta property="og:url" content="https://thiggel.github.io/blog/lr-jepa/">
+<meta property="og:image" content="https://thiggel.github.io/blog/assets/lr-jepa.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "BlogPosting", "headline": "Language-Reasoning JEPA: A Latent World Model for Planning over Language", "author": {"@type": "Person", "name": "Filipe Laitenberger", "url": "https://thiggel.github.io/"}, "datePublished": "2026-12-22", "url": "https://thiggel.github.io/blog/lr-jepa/"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..600,50&family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/blog.css">
+<link rel="modulepreload" href="../assets/three.module.min.js">
+</head>
+<body>
+<header class="top"><nav class="bar"><a href="../../">Filipe Laitenberger</a><a href="../">Blog</a></nav>
+<div class="head"><div class="venue">ICLR 2027</div><h1>Language-Reasoning JEPA: A Latent World Model for Planning over Language</h1><p class="by">Filipe Laitenberger, Patrick Haller, Alan Akbik</p><div class="btns"><a href="https://arxiv.org/abs/2612.35332" target="_blank" rel="noopener">arXiv</a></div></div></header>
+<main><article>
+<p class="first">Language models solve reasoning problems by writing one step after another, where each step is the one that appears most plausible at that moment. This works well on familiar problems, whereas on longer ones the models often take many steps that do not contribute to the solution. In this post, we explain how a model can instead estimate where a step leads before it is written, so that it can select the step that brings the solution closer.</p>
+
+<h2>Choosing the next step</h2>
+<p>We begin with a simplified version of the problems that we study. One fact is known at the start, and a list of rules allows us to derive further facts. For example, the rule "if ruby, then olive" can be applied as soon as "ruby" is known. The task consists of deriving the <span class="fg">goal</span> in as few steps as possible.</p>
+<p>In Figure 1, every ball stands for a fact and every arrow for a rule. You can solve the problem yourself by selecting one of the <span class="fy">golden facts</span>, which can be derived next. Although all of these steps are correct, only some of them bring you closer to the goal.</p>
+<figure><div class="panel"><div id="f1"></div><div class="ui"><div class="grp"><button id="re1">Start again</button><button id="sol1">Show a shortest solution</button></div><p class="say" id="s1" aria-live="polite"></p></div><div class="doc" id="d1" aria-label="Written derivation"></div></div>
+<figcaption><b>Figure 1.</b> A deduction problem. The derivation below the graph shows how the selected steps would be written in text. In the paper, a rule can combine two facts, and a problem contains between 40 and 80 rules.</figcaption></figure>
+<p>A language model faces the same decision whenever it writes the next sentence of a solution. It ranks the possible sentences by their probability given the text so far, which it has learned from written solutions. This probability indicates whether a sentence resembles a typical next step, although it does not directly indicate how many steps would remain afterwards.</p>
+
+<h2>Predicting the result of a step</h2>
+<p>In robotics, a comparable problem is addressed with world models, which predict how a situation changes after an action (Assran et al., 2025). We transfer this idea to text by treating each reasoning step as an action. LR-JEPA, our model, therefore consists of two main parts. An encoder first summarises the text so far as a list of numbers, which we call the state. Subsequently, a predictor receives this state together with a possible next step and estimates the state that would result from it.</p>
+<p>During training, the step is also executed, and the encoder is applied to the extended text. The predictor then learns to reduce the difference between its <span class="fo">estimate</span> and this <span class="fg">actual state</span>. An additional training objective ensures that different texts receive different states, since the task would otherwise become trivial.</p>
+<figure><div class="panel"><div id="f2"></div><div class="ui"><div class="grp" id="step2" role="group" aria-label="Next step"><button value="1">Derive north</button><button value="2">Derive olive</button><button value="3">Derive teal</button></div><label class="sl">Training progress <input id="tr2" type="range" min="0" max="100" value="15"><output id="tr2v"></output></label><p class="say" id="s2" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 2.</b> Prediction of the next state. The height of each block stands for one number of the state, and the values are illustrative.</figcaption></figure>
+<p>Since the predicted state has the same form as the encoded one, the predictor can be applied to it again. The model is thus able to imagine several steps in succession without writing any of them.</p>
+
+<h2>Estimating the remaining steps</h2>
+<p>A predicted state is only useful for a decision if we can judge how good it is. One possibility is to measure its distance to the state of the solved problem. However, we show in the paper that accurate predictions alone do not guarantee that a smaller distance corresponds to fewer remaining steps. We therefore train an additional small network, called the energy head, which estimates the number of remaining steps directly.</p>
+<p>This network learns from its own estimates with a method known as temporal-difference learning (Sutton, 1988). If a state is followed by another state from which two steps remain, three steps must remain from the first one. As Figure 3 illustrates, correct values therefore spread backward from the goal, until every fact is associated with its number of remaining steps. In addition, the network learns from comparisons between the steps of a solution and alternative steps, which proved to be necessary for good decisions.</p>
+<figure><div class="panel"><div id="f3"></div><div class="ui"><div class="grp"><button id="more3" class="go">One more round of learning</button><button id="re3">Start again</button></div><p class="say" id="s3" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 3.</b> Learning the number of remaining steps. The height and the label of each column show the current estimate. This is an idealised version, since the trained network only approximates these values.</figcaption></figure>
+
+<h2>Planning over language</h2>
+<p>Both parts can now be combined into a planner. For every step that is currently possible, the planner imagines this step together with some continuations, and the energy head evaluates the states that would be reached. Afterwards, only the first step of the best sequence is written. Because its actual result is then known, the search starts again from the new text.</p>
+<figure><div class="panel"><div id="f4"></div><div class="ui"><div class="grp" id="dep4" role="group" aria-label="Imagined steps"><span>Imagined steps</span><button value="1">1</button><button value="2">2</button><button value="3">3</button></div><div class="grp"><button id="go4" class="go">Write the best step</button><button id="rnd4">Write a random step</button><button id="re4">Start again</button></div><p class="say" id="s4" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 4.</b> Planning with imagined steps. Each <span class="fo">orange path</span> is an imagined sequence, and its label shows how many steps would remain afterwards. The predictions are exact in this illustration.</figcaption></figure>
+
+<h2>Results</h2>
+<p>We train LR-JEPA and several language models from scratch on short deduction problems and then test them on problems that are longer than all training examples. Every model selects its steps from the same list of possible steps, so that the comparison only concerns the quality of the selection. Since almost any policy eventually reaches the goal, we count how many problems are solved within a limited number of steps.</p>
+<figure><div class="panel"><div class="ui" style="border:0"><div class="grp" id="bud" role="group" aria-label="Permitted number of steps"><button value="0">No additional steps</button><button value="1">10% additional steps</button><button value="2">25% additional steps</button></div></div><div id="b5"></div><div class="ui"><p class="say" id="s5" aria-live="polite"></p></div></div>
+<figcaption><b>Figure 5.</b> Solved problems by the permitted number of steps, relative to the shortest solution. The numbers in brackets are approximate numbers of parameters.</figcaption></figure>
+<p>The language models solve hardly any of the longer problems within these limits, although they solve every problem of the lengths that they were trained on. LR-JEPA, in contrast, solves all longer problems if a quarter more steps than necessary are permitted. We also add a similar network to an existing language model, where it learns to rank better continuations above worse ones. If this combination evaluates one step in advance, it finds even more shortest solutions than LR-JEPA. This suggests that a large part of the improvement results from training a model explicitly to select steps.</p>
+<p>The two approaches differ, however, as soon as several steps are imagined in succession. While the predictions of LR-JEPA remain useful, the language model with the ranking network becomes unreliable.</p>
+<figure><div class="panel"><div class="ui" style="border:0"><div class="grp" id="dep6" role="group" aria-label="Imagined steps"><span>Imagined steps</span><button value="0">1</button><button value="1">2</button><button value="2">4</button><button value="3">8</button></div></div><div id="b6"></div></div>
+<figcaption><b>Figure 6.</b> Solved longer problems by the number of imagined steps, with 25% additional steps permitted.</figcaption></figure>
+<p>These experiments use synthetic problems with exact rules, in which the possible steps are given. In the paper, we also study arithmetic problems, on which language models that were trained with correct solutions still perform better. For open text, a language model could propose the candidate steps, among which LR-JEPA would then choose. We consider this combination a natural direction for future work.</p>
+
+<section class="refs"><h2>References</h2>
+<p>Filipe Laitenberger, Patrick Haller and Alan Akbik (2027). Language-Reasoning JEPA: A Latent World Model for Planning over Language. International Conference on Learning Representations. doi 10.48550/arXiv.2612.35332</p>
+<p>Mido Assran, Adrien Bardes, David Fan, Quentin Garrido, Russell Howes, Mojtaba Komeili, Matthew Muckley, Ammar Rizvi, Claire Roberts, Koustuv Sinha et al. (2025). V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning. arXiv preprint. doi 10.48550/arXiv.2506.09985</p>
+<p>Richard S. Sutton (1988). Learning to Predict by the Methods of Temporal Differences. Machine Learning 3(1), pages 9 to 44. doi 10.1007/BF00115009</p>
+</section>
+
+</article></main>
+<footer><a href="../">All posts</a></footer>
+<script type="module" src="lr-jepa.js"></script>
+</body>
+</html>
