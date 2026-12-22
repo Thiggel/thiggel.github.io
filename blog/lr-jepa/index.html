@@ -64,7 +64,10 @@
 <p>The two approaches differ, however, as soon as several steps are imagined in succession. While the predictions of LR-JEPA remain useful, the language model with the ranking network becomes unreliable.</p>
 <figure><div class="panel"><div class="ui" style="border:0"><div class="grp" id="dep6" role="group" aria-label="Imagined steps"><span>Imagined steps</span><button value="0">1</button><button value="1">2</button><button value="2">4</button><button value="3">8</button></div></div><div id="b6"></div></div>
 <figcaption><b>Figure 6.</b> Solved longer problems by the number of imagined steps, with 25% additional steps permitted.</figcaption></figure>
-<p>These experiments use synthetic problems with exact rules, in which the possible steps are given. In the paper, we also study arithmetic problems, on which language models that were trained with correct solutions still perform better. For open text, a language model could propose the candidate steps, among which LR-JEPA would then choose. We consider this combination a natural direction for future work.</p>
+<p>In the paper, we also study arithmetic problems, on which language models that were trained with correct solutions still perform better.</p>
+
+<h2>Outlook on further research</h2>
+<p>We chose synthetic problems with exact rules and a given list of possible steps, so that the effect of planning can be measured exactly. The planner itself, however, does not depend on these conditions. For open text, a language model could propose the candidate steps, among which LR-JEPA would then choose. Moreover, a goal could be described by a sentence, and a second model that plans over whole sentences or paragraphs could extend the search to longer texts.</p>
 
 <section class="refs"><h2>References</h2>
 <p>Filipe Laitenberger, Patrick Haller and Alan Akbik (2027). Language-Reasoning JEPA: A Latent World Model for Planning over Language. International Conference on Learning Representations. doi 10.48550/arXiv.2612.35332</p>

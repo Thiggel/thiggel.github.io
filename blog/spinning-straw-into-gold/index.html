@@ -69,8 +69,9 @@
 <figure><div class="panel"><div id="b6"></div></div>
 <figcaption><b>Figure 6.</b> Valid derivations for new puzzles with 25 steps, by the share of formal derivations in the training data.</figcaption></figure>
 
-<h2>Limitations</h2>
-<p>The improvement on ProofWriter has a second cause besides better reasoning. The baseline answers "true" too often, and the derivations partly correct this tendency. Moreover, the effect depends on the original collection of instructions and on the model, and the accuracy on ProofWriter even decreases in some combinations. Nevertheless, the derivations are inexpensive, since 40,000 of them can be generated in about two minutes on a single processor core.</p>
+<h2>Outlook on further research</h2>
+<p>Formal derivations are correct by construction and inexpensive, since 40,000 of them can be generated in about two minutes on a single processor core. The same approach could therefore be extended to other procedures that a program can write, such as arithmetic, the execution of algorithms or planning.</p>
+<p>Further experiments could also explain when the derivations are most useful. Their effect depends on the model and on the original collection of instructions, and the accuracy on ProofWriter decreases in some combinations. In addition, a part of the improvement on ProofWriter arises because the baseline answers "true" too often, which the derivations partly correct. If these factors are better understood, the share and the type of derivations could be selected for each model individually.</p>
 
 <section class="refs"><h2>References</h2>
 <p>Filipe Laitenberger, Dawid Jan Kopiczko, Patrick Haller, Yuki M. Asano and Alan Akbik (2027). Spinning Straw into Gold: Small Amounts of Synthetic Derivations Improve Reasoning in Instruction-Tuned Models. International Conference on Learning Representations. doi 10.48550/arXiv.2612.04365</p>

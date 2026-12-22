@@ -65,7 +65,8 @@
 
 <h2>Practical considerations</h2>
 <p>Saved computation is only useful if the model also becomes faster. In an optimised implementation, the time for a fixed set of questions decreases from 607 to 522 seconds when the share of skipped words increases from 5 to 50 percent. The time is thus reduced by a smaller share than the number of processed words. GateSkip can furthermore be combined with other techniques, for example with storing the parameters at a lower precision.</p>
-<p>Our experiments are limited to models with one to eight billion parameters and mainly to English text. It therefore remains open how the method behaves for much larger models.</p>
+<h2>Outlook on further research</h2>
+<p>We have studied models with one to eight billion parameters, mainly on English text. Since GateSkip only adds small gates to an existing architecture, it can be applied to larger models and to other languages in the same way. Such experiments would show whether the share of computation that can be saved increases with the size of a model. In addition, the accuracy on multiple choice questions decreased for one of the models, so that further work could examine how the gates should be trained for different types of tasks.</p>
 
 <section class="refs"><h2>References</h2>
 <p>Filipe Laitenberger, Dawid Kopiczko, Cees G. M. Snoek and Yuki M. Asano (2026). What Layers When: Learning to Skip Compute in LLMs with Residual Gates. International Conference on Learning Representations. doi 10.48550/arXiv.2510.13876</p>

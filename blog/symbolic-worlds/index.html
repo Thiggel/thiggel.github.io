@@ -93,9 +93,10 @@
 <figcaption><b>Figure 10.</b> Problems solved with the smallest possible number of moves, depending on how the waypoint is selected among the same 625 predictions. The values are averages of three planning runs with one trained model.</figcaption></figure>
 <p>If the waypoint is selected according to the true number of remaining moves, almost every problem is solved. The predictions of the upper level are thus sufficiently accurate, whereas the evaluation of these predictions is not. This experiment used an encoder with the weak position signal, and it remains to be tested whether the stronger signal also improves the hierarchy.</p>
 
-<h2>Conclusions and limitations</h2>
+<h2>Conclusions</h2>
 <p>These experiments suggest that a small prediction error reveals little about the contents of a state. SIGReg prevents a collapse, and LDAD additionally ensures that the state represents what actions change. However, neither of them guarantees that values are assigned to the correct slots, that older observations are retained, or that distances correspond to the remaining number of steps. We therefore recommend testing each of these properties separately before a world model is used for planning.</p>
-<p>Our worlds are small and artificial, and most results are based on only two or three training runs, while Figures 6, 9 and 10 use a single trained model. In addition, several measurements use information that is not available to an agent in practice, such as an exact simulator. It is therefore an open question to what extent these findings apply to images or natural language.</p>
+<h2>Outlook on further research</h2>
+<p>In small artificial worlds, the correct state is always known, so that each property of a learned state can be measured directly. The same measurements could next be applied to images and natural language, in order to examine which of the findings also hold there. Since an exact simulator is not available in these settings, new tests would be required that only use the observations of an agent. Moreover, most of our results are based on two or three training runs, while Figures 6, 9 and 10 use a single trained model. Larger studies could therefore determine how reliably each effect occurs.</p>
 
 <section class="refs"><h2>References</h2>
 <p>Tian Ye, Zicheng Xu, Yuanzhi Li and Zeyuan Allen-Zhu (2025). Physics of Language Models: Part 2.1, Grade-School Math and the Hidden Reasoning Process. International Conference on Learning Representations. doi 10.48550/arXiv.2407.20311</p>
