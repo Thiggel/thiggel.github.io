@@ -28,7 +28,7 @@
 <main data-post="gateskip" hidden><article>
 <p class="first">In the sentence "Anna has 3 apples and buys 4 more, so that she now has 7", most words are easy to predict, whereas the last number requires a calculation. Nevertheless, a large language model performs the same amount of computation for every word, including the comma. In this post, we explain how small learned gates can measure which computations matter for which word, so that the model can omit the remaining ones and needs less computation to produce its answer.</p>
 
-<h2>How a language model processes words</h2>
+<h2>Background on language model layers</h2>
 <p>A language model represents each word, or part of a word, as a long list of numbers, which is called the hidden state. This state passes through a sequence of layers, and each layer contains two modules. The attention module collects information from the preceding words, whereas the second module, a small network known as the MLP, processes each word separately (Vaswani et al., 2017).</p>
 <p>The output of a module does not replace the hidden state. Instead, it is added to it, so that each module contributes a correction to what is already known. If one module is omitted for a certain word, the hidden state of this word therefore simply continues unchanged to the next module. In Figure 1, you can remove individual modules in order to observe this.</p>
 <figure><div class="panel"><div id="f1"></div><div class="ui"><div class="grp"><button id="flow1" class="go">Process the words</button><button id="re1">Restore all modules</button></div><p class="say" id="s1" aria-live="polite"></p></div></div>
@@ -44,14 +44,14 @@
 <div class="eq" role="img" aria-label="The loss is the prediction error for the next word plus lambda times the average squared gate value."><div><span class="tm"><span class="x"><span><b>loss</b></span></span></span><span class="tm"><span class="x"><span>=</span></span></span><span class="tm fb"><span class="x"><span><b>prediction error</b></span></span><span class="bc"></span><small>for the<br>next word</small></span><span class="tm"><span class="x"><span>+</span></span></span><span class="tm fo"><span class="x"><span><i>&lambda;</i> <b>average</b>(<i>g</i><sup>2</sup>)</span></span><span class="bc"></span><small>penalty for<br>open gates</small></span></div></div>
 <p>The model can therefore only keep a gate open if the corresponding module improves its predictions. Since all gates are almost completely open at the beginning, the training starts from the original model and changes it gradually.</p>
 
-<h2>From gate values to skipped computation</h2>
+<h2>Skipping modules based on gate values</h2>
 <p>After training, the average gate value indicates how important a module is for a particular word. We then decide how much computation should be saved, for example 20 percent. In every module, the 20 percent of words with the lowest gate values are skipped, whereas all other words are processed as usual.</p>
 <figure><div class="panel"><div id="f3"></div><div class="ui"><label class="sl">Skipped words <input id="b3" type="range" min="0" max="70" step="5" value="20"><output id="b3v"></output></label><div class="grp" id="mod3" role="group" aria-label="Module"><button value="0">Early layer</button><button value="1">Late layer</button></div><p class="say" id="s3" aria-live="polite"></p></div></div>
 <figcaption><b>Figure 3.</b> Gate values of one module. Words below the transparent surface, which marks the threshold, are skipped. The values are illustrative, although they follow the tendencies that we observe in the paper.</figcaption></figure>
 <p>In the trained models, punctuation and the symbol that marks the beginning of the text receive high values, especially in the early layers. Deeper layers are more selective and favour words with a specific meaning over, for example, prepositions.</p>
 <p>During training, the amount of permitted computation is reduced slowly from 100 to 80 percent. The model thereby becomes accustomed to missing modules, so that it also remains accurate when words are skipped later.</p>
 
-<h2>Skipping across the whole model</h2>
+<h2>Accuracy when modules are skipped</h2>
 <p>Figure 4 applies this procedure to all modules at once. Since the decision is made separately for every word and every module, a word can skip the attention module of one layer and still use its MLP. You can compare the learned gates with a random selection that saves the same amount of computation.</p>
 <figure><div class="panel"><div id="f4"></div><div class="ui"><label class="sl">Saved computation <input id="b4" type="range" min="0" max="25" step="5" value="15"><output id="b4v"></output></label><div class="grp" id="mode4" role="group" aria-label="Selection"><button value="gate">Learned gates</button><button value="rand">Random selection</button></div></div><div id="r4"></div><div class="ui"><p class="say" id="s4" aria-live="polite"></p></div></div>
 <figcaption><b>Figure 4.</b> Skipped modules and measured accuracy. Pale blocks are skipped. The bars show the average accuracy of Llama 3.2 with one billion parameters on two tasks with longer answers, namely mathematical word problems and common sense questions.</figcaption></figure>
@@ -63,7 +63,7 @@
 <figcaption><b>Figure 5.</b> Average accuracy with 15 percent saved computation. FREE and LayerSkip reach the same accuracy at every amount of saved computation.</figcaption></figure>
 <p>We additionally apply GateSkip to a model with three billion parameters that has already been trained to follow instructions. After the training with gates, its accuracy on written answers increases from 36.5 to 49.0 percent, and it remains close to the original value when 45 percent of the computation is saved. On multiple choice questions, however, the same model loses accuracy.</p>
 
-<h2>Practical considerations</h2>
+<h2>Reduction of the computation time</h2>
 <p>Saved computation is only useful if the model also becomes faster. In an optimised implementation, the time for a fixed set of questions decreases from 607 to 522 seconds when the share of skipped words increases from 5 to 50 percent. The time is thus reduced by a smaller share than the number of processed words. GateSkip can furthermore be combined with other techniques, for example with storing the parameters at a lower precision.</p>
 <h2>Outlook on further research</h2>
 <p>We have studied models with one to eight billion parameters, mainly on English text. Since GateSkip only adds small gates to an existing architecture, it can be applied to larger models and to other languages in the same way. Such experiments would show whether the share of computation that can be saved increases with the size of a model. In addition, the accuracy on multiple choice questions decreased for one of the models, so that further work could examine how the gates should be trained for different types of tasks.</p>
