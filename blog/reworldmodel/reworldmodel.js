@@ -1,5 +1,5 @@
 import { Stage, C, $, bars, choose, say, wait, clamp, rndSeed, mat, phone, THREE } from '../assets/lab.js';
-import { World, maze, rng, dist, STEP, levels, levelsBack } from '../assets/world.js';
+import { World, maze, rng, dist, STEP, levels, levelsBack, ring, coarseBack, upper } from '../assets/world.js';
 const P = (p, y = .12) => [p[0], y, -p[1]], deg = a => a * Math.PI / 180;
 
 /* ---------- Figure 1, encoder and predictor ---------- */
@@ -30,7 +30,7 @@ const P = (p, y = .12) => [p[0], y, -p[1]], deg = a => a * Math.PI / 180;
 
 /* ---------- the maze of Figures 2, 3 and 5 ---------- */
 function mazeStage(id, o = {}) {
-  const W = maze(), st = new Stage(id, { eye: [0, 9.4, 6.2], look: [0, 0, .1], fov: 30, ratio: 1.75, narrow: 1.25, tight: .76, turn: .5, span: 6, ...o }), tiles = [];
+  const W = o.world || maze(), st = new Stage(id, { eye: [0, 9.4, 6.2], look: [0, 0, .1], fov: 30, ratio: 1.75, narrow: 1.25, tight: .76, turn: .5, span: 6, ...o }), tiles = [];
   for (let i = 0; i < 9; i++) { const c = W.center(i); tiles.push(st.box(1.98, .1, 1.98, C.floor, [c[0], -.05, -c[1]], { r: .02 })); }
   const wall = (a, b) => { const l = dist(a, b), m = st.box(l + .1, .36, .1, C.wall, [(a[0] + b[0]) / 2, .18, -(a[1] + b[1]) / 2], { r: .03 }); m.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]); };
   W.walls.forEach(w => wall(...w)); [[[-3, -3], [3, -3]], [[3, -3], [3, 3]], [[3, 3], [-3, 3]], [[-3, 3], [-3, -3]]].forEach(w => wall(...w));
@@ -79,8 +79,8 @@ function planner(id, sid, both) {
 /* ---------- Figure 3, distance and path length ---------- */
 {
   const S = mazeStage('f3'), { st, W } = S, g = st.group(), N = 61, xy = i => [-2.9 + 5.8 * (i % N) / (N - 1), -2.9 + 5.8 * Math.floor(i / N) / (N - 1)], id = p => Math.round((p[0] + 2.9) / 5.8 * (N - 1)) + N * Math.round((p[1] + 2.9) / 5.8 * (N - 1)); S.start = [.55, .55]; S.goal = [-1.45, .4]; S.place();
-  const clear = (a, b) => !W.hit(a, b) && !W.out(a) && !W.out(b); const l1 = st.label('', [0, 0, 0], 'tag r'), l2 = st.label('', [0, 0, 0], 'tag b');
-  const route = () => { const D = new Float64Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), a = id(S.start), b = id(S.goal), Q = [[0, a]]; D[a] = 0; const J = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]; while (Q.length) { let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [d, u] = Q[k]; Q[k] = Q[Q.length - 1]; Q.pop(); if (u === b) break; if (d > D[u]) continue; for (const [x, y] of J) { const c = u % N + x, r = Math.floor(u / N) + y; if (c < 0 || r < 0 || c >= N || r >= N) continue; const v = r * N + c, e = d + Math.hypot(x, y); if (e < D[v] && !W.hit(xy(u), xy(v))) { D[v] = e; from[v] = u; Q.push([e, v]); } } } let L = [S.goal], u = from[b]; while (u >= 0 && u !== a) { L.push(xy(u)); u = from[u]; } L.push(S.start); const O = [L[0]]; let i = 0; while (i < L.length - 1) { let j = L.length - 1; while (j > i + 1 && !(clear(L[i], L[j]) && [.07, -.07].every(e => !W.hit([L[i][0] + e, L[i][1] + e], [L[j][0] + e, L[j][1] + e])))) j--; O.push(L[j]); i = j; } return O; };
+  const clear = (a, b) => !W.hit(a, b, .11) && !W.out(a) && !W.out(b); const l1 = st.label('', [0, 0, 0], 'tag r'), l2 = st.label('', [0, 0, 0], 'tag b');
+  const route = () => { const D = new Float64Array(N * N).fill(1e9), from = new Int32Array(N * N).fill(-1), a = id(S.start), b = id(S.goal), Q = [[0, a]]; D[a] = 0; const J = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]; while (Q.length) { let k = 0; for (let i = 1; i < Q.length; i++) if (Q[i][0] < Q[k][0]) k = i; const [d, u] = Q[k]; Q[k] = Q[Q.length - 1]; Q.pop(); if (u === b) break; if (d > D[u]) continue; for (const [x, y] of J) { const c = u % N + x, r = Math.floor(u / N) + y; if (c < 0 || r < 0 || c >= N || r >= N) continue; const v = r * N + c, e = d + Math.hypot(x, y); if (e < D[v] && !W.hit(xy(u), xy(v), .11)) { D[v] = e; from[v] = u; Q.push([e, v]); } } } let L = [S.goal], u = from[b]; while (u >= 0 && u !== a) { L.push(xy(u)); u = from[u]; } L.push(S.start); const O = [L[0]]; let i = 0; while (i < L.length - 1) { let j = L.length - 1; while (j > i + 1 && !clear(L[i], L[j])) j--; O.push(L[j]); i = j; } return O; };
   const draw = () => { st.clear(g); const a = S.start, b = S.goal, d = dist(a, b), L = route(), len = L.slice(1).reduce((s, p, i) => s + dist(p, L[i]), 0); if (d > .1) { const n = Math.max(2, Math.round(d / .22)); for (let i = 0; i < n; i++) { const f = t => P([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], .5); st.tube([f((i + .15) / n), f((i + .75) / n)], .028, C.red, { to: g, n: 2 }); } } st.tube(L.map(p => P(p, .1)), .045, C.blue, { to: g, glow: .15, n: 90 });
     l1.set(`distance ${d.toFixed(1)}`).by(.08, 1).move([(a[0] + b[0]) / 2, .5, -(a[1] + b[1]) / 2]); let h = len / 2, m = L[0]; for (let i = 1; i < L.length; i++) { const e = dist(L[i], L[i - 1]); if (h <= e) { const t = h / e; m = [L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t]; break; } h -= e; } l2.set(`path ${len.toFixed(1)}`).move(P(m, .15)); const same = len / d < 1.15; l2.show(!same);
     say('s3', same ? 'No wall lies in between, so that distance and path length agree.' : `The path is <b>${(len / d).toFixed(1)} times</b> as long as the direct distance, although the planner only considers the latter.`); };
@@ -110,7 +110,81 @@ function planner(id, sid, both) {
   choose('env', v => { if (v === 'maze') { bars('b6', [['Two rooms away, forward', 64.3, C.orange], ['Two rooms away, subgoals', 94.7, C.purple], ['Three rooms away, forward', 29.0, C.orange], ['Three rooms away, subgoals', 59.0, C.purple], ['At least four, forward', 6.3, C.orange], ['At least four, subgoals', 10.7, C.purple]]); say('s6', 'The forward planner receives twice the usual number of samples.'); } else { const e = E[v]; bars('b6', [['Forward planning', e[0], C.orangeF], ['Forward, more samples', e[1], C.orange], ['Forward, longer sequences', e[2], C.orange], ['Backward subgoals', e[3], C.purple]]); say('s6', e[4] + ' The first planner makes about half as many predictions as the others.'); } }, 'room');
 }
 
-/* ---------- Figure 7, two search trees ---------- */
+/* ---------- generated and inaccurate goals ---------- */
+{
+  const D = { room: { exact: [59.2, 82.7], gen: [57.8, 82.0], a: [58.5, 82.2], b: [57.2, 77.5], c: [53.5, 53.0] }, push: { exact: [51.8, 66.2], gen: [57.0, 78.3], a: [50.8, 66.2], b: [47.8, 53.2], c: [46.7, 45.7] } };
+  const T = { exact: 'The planner receives the <b>image of the true goal</b>.', gen: 'The planner receives an image that a <b>flow-matching model</b> has generated from a description of the task.', a: 'A random vector with a <b>quarter of the length</b> of a large single step has been added to the goal.', b: 'A random vector with <b>half the length</b> of a large single step has been added to the goal.', c: 'The added vector is <b>as long as a large single step</b>, so that the subgoals no longer help.' };
+  let env = 'room', k = 'gen'; const draw = () => { const d = D[env][k]; bars('bg', [['Best forward planner', d[0], C.orange], ['Backward subgoals', d[1], C.purple]]); say('sg', T[k] + (env === 'push' && k === 'gen' ? ' Here, only the pose of the block is evaluated, for which the true image results in 61.3 and 81.3 percent.' : '')); };
+  choose('envg', v => { env = v; draw(); }, env); choose('kindg', v => { k = v; draw(); }, k);
+}
+
+/* ---------- maze with one-way doors ---------- */
+{
+  const S = mazeStage('fo', { world: ring() }), { st, W } = S, good = st.many('tube', 3200, .012, C.purpleF, { alpha: .9 }), bad = st.many('tube', 900, .024, C.red), dots = st.many('dot', 900, .036, C.purple), path = st.group(), trail = st.group(); let job = 0, mode = 'learned', B = null;
+  for (const g of W.gates) st.arrow(P([g.at[0] - .36 * g.n[0], g.at[1] - .36 * g.n[1]], .05), P([g.at[0] + .36 * g.n[0], g.at[1] + .36 * g.n[1]], .05), C.gold, { r: .042 });
+  S.start = [0, -.2]; S.goal = [2.2, -.3]; const rooms = () => W.rooms(W.room(S.start))[W.room(S.goal)], num = n => ['no rooms', 'one room', 'two rooms', 'three rooms', 'four rooms', 'five rooms', 'six rooms', 'seven rooms'][n];
+  const wipe = () => { [good, bad, dots].forEach(m => m.set([])); st.clear(path); st.clear(trail); S.la.show(true); };
+  const grow = async () => {
+    const own = ++job; $('#runo').disabled = true; wipe(); S.place(); B = W.backward(S.goal, rng(rndSeed()), 700, 14, mode === 'reversed'); const Q = B.paths.slice(0, 260), sg = [], sb = [];
+    for (let k = 1; k <= 14; k++) { for (const q of Q) if (q.length > k && dist(q[k], q[k - 1]) > .02) (W.wrong(q[k], q[k - 1]) ? sb : sg).push([P(q[k - 1], .08), P(q[k], .08)]); good.set(sg); bad.set(sb); dots.set(B.subs.filter(s => s[2] <= k).map(s => P(s, .1))); await wait(80); if (own !== job) return; }
+    $('#runo').disabled = false; const n = rooms(); say('so', (n ? `Along the permitted directions, the goal is <b>${num(n)} away</b>. ` : 'The goal lies in the room of the agent. ') + (mode === 'learned' ? 'The purple states lie in rooms <b>from which</b> the goal can be reached.' : 'Many purple states lie in rooms that can only be reached <b>after</b> the goal, because the <b>red steps</b> pass a door against its direction.'));
+  };
+  const run = async () => {
+    if (!B) return; const own = ++job, r = rng(rndSeed()), subs = B.subs; let p = S.start, done = W.at(p, S.goal, STEP / 2 + .05); const past = [p]; S.place(); S.la.show(true); st.clear(trail); $('#runo').disabled = true;
+    for (let i = 0; i < 45 && !done; i++) {
+      const s = W.search(p, S.goal, subs, r, 260), q = s.best[1], a = p; st.clear(path); if (dist(s.best[0], s.best[s.best.length - 1]) > .03) st.tube(s.best.filter((v, j, L) => !j || dist(v, L[j - 1]) > .02).map(v => P(v, .17)), .03, C.orange, { to: path, glow: .15 });
+      if (dist(p, q) > .01) st.tube([P(p, .15), P(q, .15)], .04, C.ink, { to: trail }); p = q; past.push(p); await st.tween(190, t => S.agent.position.set(...P([a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t], .19))); if (own !== job) return; await wait(50); if (own !== job) return;
+      done = W.at(p, S.goal, STEP / 2 + .05); const M = past.slice(-9); if (!done && M.length > 8 && M.every(u => dist(u, p) < .8)) break;
+    }
+    st.clear(path); if (done) S.la.show(false); $('#runo').disabled = false; say('so', done ? `The agent <b>reaches the goal</b> after ${past.length - 1} actions.` : 'The agent <b>does not reach the goal</b>' + (mode === 'reversed' ? ', because the subgoals lead to a door that is closed in this direction.' : '. The purple states do not extend close enough to its position.'));
+  };
+  S.moved = () => { job++; B = null; $('#runo').disabled = true; wipe(); }; S.dropped = grow; st.o.ready = grow; let init = true;
+  choose('modeo', m => { mode = m; if (init) { init = false; return; } grow(); }, mode); $('#runo').onclick = run; $('#newo').onclick = () => { S.random(); grow(); };
+  const D = [[59.0, 76.7, 94.3], [12.3, 27.3, 57.3], [8.7, 7.7, 18.7]]; choose('disto', k => bars('bo', [['Forward planning', D[k][0], C.orange], ['Subgoals, reversed actions', D[k][1], C.redF], ['Subgoals, learned direction', D[k][2], C.purple]]), '1');
+}
+
+/* ---------- two time scales ---------- */
+{
+  const S = mazeStage('ft'), { st, W } = S, back = st.many('tube', 4000, .011, C.purpleF, { alpha: .9 }), dots = st.many('dot', 700, .036, C.purple), low = st.many('tube', 700, .012, C.purple, { alpha: .9 }), fan = st.many('tube', 700, .01, C.orangeF, { alpha: .9 }), plan = st.group(), trail = st.group(); let job = 0, mode = 'both', B = null;
+  const aim = st.add(new THREE.Mesh(new THREE.TorusGeometry(.15, .034, 10, 48), new THREE.MeshStandardMaterial({ color: C.blue, emissive: C.blue, emissiveIntensity: .2 }))); aim.rotation.x = Math.PI / 2; aim.visible = false; const al = st.label(phone ? 'next' : 'goal of the lower level', aim, 'tag sm b').by(.18, 1);
+  S.start = [.3, -.3]; S.goal = [.35, 2.2]; const rooms = () => W.rooms(W.room(S.start))[W.room(S.goal)], far = () => ['in the same room', 'one room away', 'two rooms away', 'three rooms away', 'four rooms away', 'five rooms away', 'six rooms away', 'seven rooms away'][rooms()];
+  const seg = (F, y) => F.flatMap(f => f.slice(1).map((q, i) => [P(f[i], y), P(q, y)]).filter(([a, b]) => Math.hypot(a[0] - b[0], a[2] - b[2]) > .01)), wipe = () => { [back, dots, low, fan].forEach(m => m.set([])); st.clear(plan); st.clear(trail); aim.visible = false; S.la.show(true); };
+  const grow = async () => {
+    const own = ++job; $('#runt').disabled = true; wipe(); S.place(); B = null; const r = rng(rndSeed());
+    if (mode === 'one') { B = W.backward(S.goal, r); const Q = B.paths.filter(p => p.length > 3).slice(0, 330); for (let k = 1; k <= 5; k++) { back.set(seg(Q.map(q => q.slice(0, k + 1)), .08)); dots.set(B.subs.filter(s => s[2] <= k).map(s => P(s, .1))); await wait(130); if (own !== job) return; } }
+    if (mode === 'both') { const subs = coarseBack(W, S.goal, r, 700), all = new Set(); for (let s of subs) while (s && !all.has(s)) { all.add(s); s = s[4]; } B = { subs }; const A = [...all], K = Math.max(...A.map(s => s[2])); for (let k = 1; k <= K; k++) { back.set(seg(A.filter(s => s[2] <= k).map(s => s[3]), .08)); dots.set(subs.filter(s => s[2] <= k).map(s => P(s, .1))); await wait(70); if (own !== job) return; } }
+    $('#runt').disabled = false; say('st', `The goal is <b>${far()}</b>. ` + (mode === 'one' ? 'With single actions, the purple states only extend over its surroundings.' : mode === 'fwd' ? 'Both levels search forward only, so that the upper level relies on the direct distance to the goal.' : 'With coarse steps, the purple states extend over <b>many rooms</b>.'));
+  };
+  const run = async () => {
+    const own = ++job, r = rng(rndSeed()); let p = S.start, done = W.at(p, S.goal, STEP / 2 + .05); const past = [p]; S.place(); S.la.show(true); st.clear(trail); $('#runt').disabled = true; say('st', mode === 'one' ? 'The agent selects sequences that end close to the goal or to a purple state.' : 'The upper level follows the <b>blue plan</b>, and its next state is the goal of the lower level.');
+    for (let i = 0; i < 70 && !done; i++) {
+      let s; st.clear(plan);
+      if (mode === 'one') s = W.search(p, S.goal, W.backward(S.goal, r).subs, r, 300);
+      else {
+        const near = dist(p, S.goal) < 1.2 && !W.hit(p, S.goal), u = near ? null : upper(W, p, S.goal, B && B.subs, r, 220), w = near ? S.goal : u.path[4], L = mode === 'both' ? W.backward(w, r, 90) : null; s = W.search(p, w, L && L.subs, r, 180);
+        if (u) { const Q = u.path.filter((q, j, a) => !j || dist(q, a[j - 1]) > .02); if (Q.length > 1) st.tube(Q.map(q => P(q, .13)), .026, C.blue, { to: plan, n: 120 }); aim.position.set(...P(w, .14)); } aim.visible = !!u; al.by(.18, w[1] > p[1] ? -1 : 1).show(!!u && dist(p, w) > .9); low.set(L && u ? seg(L.paths.slice(0, 60), .11) : []);
+      }
+      fan.set(seg(s.fan.slice(0, 50), .1)); st.tube(s.best.filter((q, j, a) => !j || dist(q, a[j - 1]) > .02).map(q => P(q, .18)).concat(dist(s.best[0], s.best[s.best.length - 1]) > .03 ? [] : [P([p[0] + .01, p[1]], .18)]), .034, C.orange, { to: plan, glow: .15 });
+      await wait(i < 2 ? 450 : 90); if (own !== job) return; const q = s.best[1], a = p; if (dist(p, q) > .01) st.tube([P(p, .15), P(q, .15)], .04, C.ink, { to: trail }); p = q; past.push(p);
+      await st.tween(i < 2 ? 330 : 160, t => S.agent.position.set(...P([a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t], .19))); if (own !== job) return;
+      done = W.at(p, S.goal, STEP / 2 + .05); const M = past.slice(-13); if (!done && M.length > 12 && M.every(u => dist(u, p) < .8)) break;
+    }
+    [low, fan].forEach(m => m.set([])); st.clear(plan); aim.visible = false; if (done) S.la.show(false); $('#runt').disabled = false;
+    say('st', done ? `The agent <b>reaches the goal</b> after ${past.length - 1} actions.` : 'The agent <b>does not reach the goal</b>' + (mode === 'one' ? ', because the purple states are too far away from it.' : mode === 'fwd' ? ', because the upper level prefers states that are close to the goal in a straight line.' : ' within the permitted number of actions.'));
+  };
+  S.moved = () => { job++; $('#runt').disabled = true; wipe(); }; S.dropped = grow; st.o.ready = grow; let init = true;
+  choose('modet', m => { mode = m; if (init) { init = false; return; } grow(); }, mode); $('#runt').onclick = run; $('#newt').onclick = () => { for (let i = 0; i < 40; i++) { S.random(); if (rooms() > 2) break; } grow(); };
+  const D = [[72.5, 94.5, 78.8, 93.8, 98.2], [33.2, 74.7, 44.5, 88.7, 94.3], [7.3, 18.2, 9.0, 40.5, 51.5]]; choose('distt', k => { const d = D[k]; bars('bt', [['One scale, forward', d[0], C.orangeF], ['One scale, backward subgoals', d[1], C.purpleF], ['Two scales, forward', d[2], C.orange], ['Two scales, upper level backward', d[3], C.blue], ['Two scales, both levels backward', d[4], C.purple]]); }, '2');
+}
+
+/* ---------- stored observations in unseen mazes ---------- */
+{
+  const N = { same: [4, 16, 64, 256], other: [16, 64, 256] }, F = [49.7, 11.8, 3.8], K = [78.5, 30.2, 5.9], D = { same: [[[53.1, 77.4], [84.7, 87.8], [92.7, 92.4], [96.5, 99.0]], [[23.6, 30.2], [55.6, 53.8], [70.8, 70.1], [82.3, 81.3]], [[6.3, 5.2], [16.7, 11.8], [33.7, 32.6], [43.1, 43.1]]], other: [[[63.9, 74.0], [72.9, 77.4], [79.2, 77.8]], [[22.9, 29.9], [34.4, 32.6], [32.6, 32.3]], [[5.2, 4.5], [7.3, 5.2], [3.8, 3.1]]] };
+  let src = 'same', d = 0; const R = $('#ns'), draw = () => { R.max = N[src].length - 1; const i = Math.min(+R.value, N[src].length - 1), x = D[src][d][i]; $('#nsv').textContent = N[src][i]; bars('bs', [['Forward planning', F[d], C.orange], ['Backward subgoals', K[d], C.purple], ['Stored observations', x[0], C.gold], ['Stored and backward', x[1], C.green]]); say('ss', src === 'same' ? `The agent has stored <b>${N[src][i]} sequences</b> from the maze in which it is tested.` : `The agent has stored <b>${N[src][i]} sequences</b> from other mazes, in which the doors have different positions.`); };
+  choose('srcs', v => { src = v; draw(); }, src); choose('dists', v => { d = +v; draw(); }, '0'); R.oninput = draw;
+}
+
+/* ---------- two search trees ---------- */
 {
   const S = mazeStage('f7'), { st, W } = S, ft = st.many('tube', 1200, .016, C.orangeF, { alpha: .95 }), bt = st.many('tube', 1200, .016, C.purpleF, { alpha: .95 }), bad = st.many('tube', 600, .022, C.red), fd = st.many('dot', 1200, .035, C.orange), bd = st.many('dot', 1200, .035, C.purple), path = st.group(), trail = st.group(); let job = 0, mode = 'prior', T = null; S.goal = [-1.6, 2.1];
   const edges = (L, f) => L.filter(n => n.up >= 0 && f(n)).map(n => [P(L[n.up].p, .1), P(n.p, .1)]), wipe = () => { [ft, bt, bad, fd, bd].forEach(m => m.set([])); st.clear(path); st.clear(trail); S.la.show(true); };
@@ -136,13 +210,13 @@ function planner(id, sid, both) {
   choose('mode7', m => { mode = m; if (init) { init = false; return; } build(); }, 'prior'); $('#run7').onclick = run; $('#again7').onclick = build; $('#new7').onclick = () => { S.random(); build(); };
 }
 
-/* ---------- Figure 8, tree search in the maze ---------- */
+/* ---------- tree search in the maze, results ---------- */
 {
   const D = [[57.0, 94.0, 97.3, 89.0, 36.3], [25.0, 58.3, 69.3, 41.3, 4.3], [5.0, 12.7, 15.0, 9.7, 0.7]];
   choose('dist8', k => { const d = D[k]; bars('b8', [['Forward planning', d[0], C.orange], ['Backward subgoals', d[1], C.purple], ['Two trees with prior', d[2], C.green], ['Two trees, random actions', d[3], C.greenF], ['Forward tree only', d[4], C.orangeF]]); }, '1');
 }
 
-/* ---------- Figure 9, three time scales ---------- */
+/* ---------- trained model with three time scales ---------- */
 {
   const walls = [[[-2, 0], [0, 0]], [[0, 0], [.55, 0]], [[1.35, 0], [2, 0]], [[0, -2], [0, -1.4]], [[0, -.6], [0, .6]], [[0, 1.4], [0, 2]]], W = new World(2, 2, walls), st = new Stage('f9', { eye: [0, 7.6, 3.6], look: [0, 0, .05], fov: 27, ratio: 1.95, narrow: 1.2, tight: .7, turn: .5, span: 5 });
   st.box(4.1, .1, 4.1, C.floor, [0, -.05, 0], { r: .02 }); const wall = (a, b, c) => { const l = dist(a, b), m = st.box(l + .1, .32, .1, c || C.wall, [(a[0] + b[0]) / 2, .16, -(a[1] + b[1]) / 2], { r: .03 }); m.rotation.y = Math.atan2(b[1] - a[1], b[0] - a[0]); return m; };
@@ -163,10 +237,10 @@ function planner(id, sid, both) {
     say('s9', mode === 'off' ? (fin ? 'The agent is <b>still at the closed door</b>, because the states there are closest to the goal in a straight line.' : 'The <b>blue line</b> shows the plan of the highest level. Among its predictions, this level prefers states that are close to the goal, although a wall lies in between.') : fin && X.done > 0 ? `The agent has <b>reached the goal</b> after ${end * 5} time steps.` : g ? 'The <b>purple states</b> are predicted backward from the goal. The blue plan leads to one of them, from which the goal is known to be reachable.' : 'The <b>blue plan</b> now leads directly to the goal.');
   };
   const play = async () => { const own = ++job, X = sim[mode], end = X.done < 0 ? N : X.done * 5; for (let t = 0; t <= end; t++) { $('#t9').value = t; draw(); await wait(38); if (own !== job) return; } };
-  $('#t9').oninput = () => { job++; draw(); }; $('#play9').onclick = play; let init = true; choose('mode9', m => { mode = m; if (init) { init = false; $('#t9').value = 0; draw(); } else play(); }, 'off'); bars('b9', [['Original planner', 65.5, C.blueF], ['Original, more samples', 64.8, C.blue], ['With backward subgoals', 80.3, C.purple]]);
+  $('#t9').oninput = () => { job++; draw(); }; $('#play9').onclick = play; let init = true; choose('mode9', m => { mode = m; if (init) { init = false; $('#t9').value = 0; draw(); } else play(); }, 'off'); const H = { room: [58.2, 57.3, 75.8, 75.5], ant3: [60.7, 63.8, 63.7, 54.5], ant5: [21.3, 21.8, 40.2, 47.7] }; choose('env9', k => { const h = H[k]; bars('b9', [['Original planner', h[0], C.blueF], ['Original, more samples', h[1], C.blue], ['With backward subgoals', h[2], C.purple], ['Subgoals without check', h[3], C.purpleF]]); }, 'room');
 }
 
-/* ---------- Figure 10, latent variable ---------- */
+/* ---------- latent variable ---------- */
 {
   // input cards, network, distribution of u, predictor and room, in one row or in two rows on phones
   const Q = phone ? { c: [[-2.35, -2.55], [-2.35, -1.25], [-2.35, .05]], n: [-.75, -1.25], h: [1.35, -.55], p: [-.7, 2.3], r: [1.5, 2.45], q: [-.75, .3], hw: 2.1 } : { c: [[-5.2, -1.45], [-5.2, 0], [-5.2, 1.45]], n: [-3.1, 0], h: [-.35, .75], p: [2.35, 0], r: [4.85, 0], q: [-3.1, -1.5], hw: 2.9 };

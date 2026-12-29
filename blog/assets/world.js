@@ -1,27 +1,41 @@
 // A point agent in rooms that walls separate, together with the two planners of the post.
 // The dynamics are exact. In the paper, a trained network predicts them from images.
-export const H = 5, STEP = .55, ALPHA = .12, DELTA = .1, ROOM = .9;
+export const H = 5, STEP = .55, ALPHA = .12, DELTA = .1, ROOM = .9, PAD = .08;
 export const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 export const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 export class World {
   constructor(x, y, walls) { this.x = x; this.y = y; this.walls = walls; }
   out(p) { return Math.abs(p[0]) > this.x - .13 || Math.abs(p[1]) > this.y - .13; }
-  hit(p, q) { for (const [a, b] of this.walls) if (cross(p, q, a) * cross(p, q, b) < 0 && cross(a, b, p) * cross(a, b, q) < 0) return true; return false; }
+  // does the way from p to q touch a wall, where every wall is a rectangle that is widened by pad in all directions
+  hit(p, q, pad = PAD) {
+    const dx = q[0] - p[0], dy = q[1] - p[1];
+    for (const [a, b] of this.walls) {
+      const x0 = Math.min(a[0], b[0]) - pad, x1 = Math.max(a[0], b[0]) + pad, y0 = Math.min(a[1], b[1]) - pad, y1 = Math.max(a[1], b[1]) + pad; let s = 0, t = 1;
+      if (dx) { const u = (x0 - p[0]) / dx, v = (x1 - p[0]) / dx; s = Math.max(s, Math.min(u, v)); t = Math.min(t, Math.max(u, v)); } else if (p[0] < x0 || p[0] > x1) continue;
+      if (dy) { const u = (y0 - p[1]) / dy, v = (y1 - p[1]) / dy; s = Math.max(s, Math.min(u, v)); t = Math.min(t, Math.max(u, v)); } else if (p[1] < y0 || p[1] > y1) continue;
+      if (s <= t) return true;
+    }
+    return false;
+  }
   // states that a wall separates look a little less alike
   far(p, q, room = ROOM) { return dist(p, q) + (this.hit(p, q) ? room : 0); }
   // the goal is only reached if no wall lies in between
   at(p, goal, d = STEP / 2) { return dist(p, goal) < d && !this.hit(p, goal); }
-  step(p, a) { for (const f of [1, .7, .4]) { const q = [p[0] + f * a[0], p[1] + f * a[1]]; if (!this.out(q) && !this.hit(p, q)) return q; } return p; }
-  actions(r) { let t = 6.283 * r(); return Array.from({ length: H }, () => { t += .55 * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283 * r()); const m = STEP * (.75 + .3 * r()); return [m * Math.cos(t), m * Math.sin(t)]; }); }
+  step(p, a) { for (const f of [1, .7, .4]) { const q = [p[0] + f * a[0], p[1] + f * a[1]]; if (!this.out(q) && !this.stop(p, q)) return q; } return p; }
+  // walls stop every movement, doors with a direction only those against it
+  stop(p, q) { return this.hit(p, q) || this.wrong(p, q); }
+  wrong(p, q) { for (const g of this.gates || []) { const i = g.n[0] ? 0 : 1, a = (p[i] - g.at[i]) * g.n[i], b = (q[i] - g.at[i]) * g.n[i]; if (a > 0 && b <= 0) { const t = a / (a - b), c = p[1 - i] + t * (q[1 - i] - p[1 - i]); if (Math.abs(c - g.at[1 - i]) < g.w) return true; } } return false; }
+  actions(r, h = H) { let t = 6.283 * r(); return Array.from({ length: h }, () => { t += .55 * Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.283 * r()); const m = STEP * (.75 + .3 * r()); return [m * Math.cos(t), m * Math.sin(t)]; }); }
   // random rollouts backward from the goal, each step checked with a forward step
-  backward(goal, r, n = 512) {
+  // reversed uses the forward step with the opposite action in place of a learned backward step, without the check
+  backward(goal, r, n = 512, h = H, reversed = false) {
     const paths = [], subs = [];
     for (let i = 0; i < n; i++) {
       const path = [goal];
-      for (const a of this.actions(r)) {
-        const p = path[path.length - 1], q = [p[0] - a[0], p[1] - a[1]];
+      for (const a of this.actions(r, h)) {
+        const p = path[path.length - 1], q = reversed ? this.step(p, [-a[0], -a[1]]) : [p[0] - a[0], p[1] - a[1]];
+        if (reversed) { if (dist(p, q) < .05) break; path.push(q); subs.push([q[0], q[1], path.length - 1]); continue; }
         if (this.out(q) || dist(this.step(q, a), p) > DELTA) break;
         path.push(q); subs.push([q[0], q[1], path.length - 1]);
       }
@@ -70,16 +84,16 @@ export class World {
 
 // nine rooms of size two by two, doors given as [wall between two rooms, offset]
 const DOORS = { '0-1': .5, '1-2': -.5, '4-5': .5, '7-8': .5, '6-7': -.5, '0-3': -.5, '3-6': .5, '2-5': .5, '1-4': .5 };
-export function maze(d = .42) {
-  const w = [], doors = [];
+export function maze(d = .42, D0 = DOORS, order = null) {
+  const w = [], doors = [], gates = [];
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) for (const [dc, dr] of [[1, 0], [0, 1]]) {
     if (c + dc > 2 || r + dr > 2) continue;
-    const a = r * 3 + c, b = (r + dr) * 3 + c + dc, k = a + '-' + b, cx = 2 * c - 2, cy = 2 * r - 2, o = DOORS[k];
+    const a = r * 3 + c, b = (r + dr) * 3 + c + dc, k = a + '-' + b, cx = 2 * c - 2, cy = 2 * r - 2, o = D0[k];
     const P = t => dc ? [cx + 1, cy + t] : [cx + t, cy + 1];
-    if (o === undefined) w.push([P(-1), P(1)]); else { w.push([P(-1), P(o - d)], [P(o + d), P(1)]); doors.push([a, b]); }
+    if (o === undefined) w.push([P(-1), P(1)]); else { w.push([P(-1), P(o - d)], [P(o + d), P(1)]); doors.push([a, b]); const i = order ? order.indexOf(a) : -1, j = order ? order.indexOf(b) : -1; if (i >= 0 && j >= 0) { const s = (i + 1) % order.length === j ? 1 : -1; gates.push({ at: P(o), n: [dc * s, dr * s], w: d, from: s > 0 ? a : b, to: s > 0 ? b : a }); } }
   }
-  const W = new World(3, 3, w); W.doors = doors;
-  W.rooms = (from) => { const D = { [from]: 0 }, Q = [from]; while (Q.length) { const x = Q.shift(); for (const [a, b] of doors) for (const [u, v] of [[a, b], [b, a]]) if (u === x && !(v in D)) { D[v] = D[x] + 1; Q.push(v); } } return D; };
+  const W = new World(3, 3, w); W.doors = doors; if (order) W.gates = gates;
+  W.rooms = (from) => { const D = { [from]: 0 }, Q = [from]; while (Q.length) { const x = Q.shift(); for (const [a, b] of doors) for (const [u, v] of [[a, b], [b, a]]) if (u === x && !(v in D) && !gates.some(g => g.from === v && g.to === u)) { D[v] = D[x] + 1; Q.push(v); } } return D; };
   W.center = i => [2 * (i % 3) - 2, 2 * Math.floor(i / 3) - 2];
   return W;
 }
@@ -111,4 +125,20 @@ export function levelsBack(W, goal, r, o = {}) {
     for (let k = 1; k <= depth && ok; k++) { const l = m * (.4 + .6 * Math.sqrt(r())), c = (r() - .5) * .9; t += (r() - .5) * 2.4; for (let j = 0; j < 4 && ok; j++) { t += c / 4; const u = f[f.length - 1], q = [u[0] + l * Math.cos(t), u[1] + l * Math.sin(t)]; if (W.out(q) || W.hit(u, q) || W.gap(q) < .12) ok = false; else f.push(q); }
       if (ok) { const e = f[f.length - 1], y = Math.round(e[0] / .3) + '_' + Math.round(e[1] / .3) + (e[0] > 0) + (e[1] > 0), z = cell.get(y); if (!z || k < z[2]) cell.set(y, [e[0], e[1], k, f.slice()]); } } }
   return [...cell.values()];
+}
+
+// eight rooms form a ring with doors that can be passed in one direction only, while the central room has two ordinary doors
+export const ring = () => maze(.42, { '0-1': .45, '1-2': -.45, '2-5': .45, '5-8': -.45, '7-8': .45, '6-7': -.45, '3-6': .45, '0-3': -.45, '1-4': .45, '4-7': -.45 }, [0, 1, 2, 5, 8, 7, 6, 3]);
+
+// Planning at two time scales in the maze. One coarse step covers four actions, and a movement that a wall blocks has no effect.
+const coarse = (W, p, r, t) => { const f = [p], l = STEP * (.35 + .65 * Math.sqrt(r())), c = (r() - .5) * 1.6; t.a += (r() - .5) * 2.6; for (let j = 0; j < 4; j++) { t.a += c / 4; const u = f[f.length - 1], q = [u[0] + l * Math.cos(t.a), u[1] + l * Math.sin(t.a)]; f.push(W.out(q) || W.hit(u, q) ? u : q); } return f; };
+export function coarseBack(W, goal, r, n = 512, depth = 24) {
+  const cell = new Map(); for (let i = 0; i < n; i++) { let p = goal, up = null; const t = { a: 6.283 * r() }; for (let k = 1; k <= depth; k++) { const f = coarse(W, p, r, t), e = f[4]; if (dist(e, p) < .1) { t.a += 2; continue; } const s = [e[0], e[1], k, f, up], y = Math.round(e[0] / .3) + '_' + Math.round(e[1] / .3) + '_' + W.room(e), z = cell.get(y); if (!z || k < z[2]) cell.set(y, s); p = e; up = s; } }
+  return [...cell.values()];
+}
+// the state that the agent should reach after one coarse step, together with the coarse plan
+export function upper(W, p, goal, subs, r, n = 300, depth = 6, pen = .06) {
+  let best = null, cost = Infinity; const direct = subs && dist(p, goal) < 1.2 && !W.hit(p, goal);
+  for (let i = 0; i < n; i++) { const f = [p], t = { a: 6.283 * r() }; for (let h = 1; h <= depth; h++) { f.push(...coarse(W, f[f.length - 1], r, t).slice(1)); const e = f[f.length - 1]; let v = W.far(e, goal), to = null; if (subs && !direct) for (const s of subs) { const w = Math.hypot(e[0] - s[0], e[1] - s[1]) + pen * s[2]; if (w < v && !W.hit(e, s)) { v = w; to = s; } } v += pen * h; if (v < cost) { cost = v; best = { path: f.slice(), to }; } } }
+  return best;
 }
