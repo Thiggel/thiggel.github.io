@@ -1,4 +1,4 @@
-import { Stage, C, $, bars, choose, say, wait, clamp, rndSeed, mat, phone, THREE } from '../assets/lab.js';
+import { Stage, C, $, bars, choose, say, wait, clamp, rndSeed, mat, phone, calm, THREE } from '../assets/lab.js';
 import { World, maze, rng, dist, STEP, levels, levelsBack, ring, coarseBack, upper } from '../assets/world.js';
 const P = (p, y = .12) => [p[0], y, -p[1]], deg = a => a * Math.PI / 180;
 
@@ -72,6 +72,33 @@ function planner(id, sid, both) {
     R.done?.(); say(sid, `With ${mode === 'both' ? '<b>both directions</b>' : '<b>forward predictions only</b>'}, the planner reaches ${sum} of 36 goals from this position.` + (order.some(i => D[i] > 2) ? ` Among the goals that are at least three rooms away, it reaches <b>${wide} of ${4 * order.filter(i => D[i] > 2).length}</b>.` : ''));
   };
   st.o.ready = () => idle(); mode = both || 'fwd'; return R;
+}
+/* ---------- opening animation, both directions grow until they meet ---------- */
+{
+  const S = mazeStage('f0', { eye: [0, 9.2, 6.6], ratio: 2.25, turn: .4 }), { st, W } = S, K = 10, N = 240, EX = [[[.1, -2.5], [-1.6, 2.1]], [[-2.1, -2.1], [.3, .3]], [[2.2, -2.3], [-2.2, -.3]]];
+  const mk = (c, n, r) => st.many('tube', n, r, c, { alpha: .9 }), lf = mk(C.orangeF, N * K, .0125), lb = mk(C.purpleF, N * K, .0125), tf = mk(C.orange, N, .016), tb = mk(C.purple, N, .016), dots = st.many('dot', 900, .034, C.purple), path = st.group(), trail = st.group();
+  const ring = st.add(new THREE.Mesh(new THREE.TorusGeometry(.2, .035, 10, 48), new THREE.MeshStandardMaterial({ color: C.ink }))); ring.rotation.x = Math.PI / 2; ring.visible = false; let job = 0, on = true, turn = 0;
+  const wipe = () => { [lf, lb, tf, tb, dots].forEach(m => m.set([])); st.clear(path); st.clear(trail); ring.visible = false; S.la.show(true); }, seg = (a, b, y) => [P(a, y), P(b, y)];
+  // forward and backward sequences together with the shortest connection between them
+  const plan = () => { for (let t = 0; t < 6; t++) { const r = rng(rndSeed()), F = [], B = W.backward(S.goal, r, 700, K).paths; for (let i = 0; i < N; i++) { const f = [S.start]; for (const a of W.actions(r, K)) f.push(W.step(f[f.length - 1], a)); F.push(f); }
+      let m = null, c = 1e9; for (const f of F) for (const b of B) for (let i = 0; i < f.length; i++) for (let j = 0; j < b.length; j++) { const e = Math.max(i, j) * 2 + i + j; if (e < c && Math.abs(f[i][0] - b[j][0]) < .16 && Math.abs(f[i][1] - b[j][1]) < .16 && !W.hit(f[i], b[j])) { c = e; m = { f, b, i, j }; } }
+      if (m) { const L = [...m.f.slice(0, m.i + 1), ...m.b.slice(0, m.j + 1).reverse()], V = B.sort((x, y) => y.length - x.length).slice(0, N - 1); return { F, B: [m.b, ...V], k: Math.max(m.i, m.j, 1), at: m.f[m.i], L: L.filter((q, i) => !i || dist(q, L[i - 1]) > .02) }; } } return null; };
+  const live = async own => { while (own === job && (!on || !st.seen || document.hidden)) await new Promise(r => setTimeout(r, 200)); return own === job; };
+  const grow = (D, u) => { const k = Math.floor(u), t = u - k; for (const [A, done, tip] of [[D.F, lf, tf], [D.B, lb, tb]]) { if (D.k0 !== k) done.set(A.flatMap(f => f.slice(1, k + 1).map((q, i) => dist(f[i], q) > .02 ? seg(f[i], q, .09) : null).filter(Boolean))); tip.set(t ? A.filter(f => f[k + 1] && dist(f[k], f[k + 1]) > .02).map(f => seg(f[k], [f[k][0] + (f[k + 1][0] - f[k][0]) * t, f[k][1] + (f[k + 1][1] - f[k][1]) * t], .1)) : []); } if (D.k0 !== k) dots.set(D.B.flatMap(b => b.slice(1, k + 1)).filter((_, i) => i % 2 === 0).map(q => P(q, .11))); D.k0 = k; };
+  const line = (L, y, r, c, g) => { if (L.length > 1) st.tube(L.map(q => P(q, y)), r, c, { to: g, glow: .1, n: 150 }); };
+  const show = async own => {
+    wipe(); S.place(); const D = plan(); if (!D) { say('s0', 'The predictions do not meet, because the goal is too far away.'); await new Promise(r => setTimeout(r, 3500)); return own === job; }
+    say('s0', 'The same model predicts <b>forward</b> from the agent and <b>backward</b> from the goal.');
+    if (calm) { grow(D, D.k); line(D.L, .18, .045, C.ink, path); return false; }
+    await st.tween(700, () => {}); for (let k = 0; k < D.k; k++) { if (!await live(own)) return false; await st.tween(430, t => { if (own === job) grow(D, k + t); }, t => t); } if (!await live(own)) return false;
+    say('s0', 'The predictions <b>meet</b>, which yields a path from the agent to the goal.'); ring.position.set(...P(D.at, .2)); ring.visible = true; await st.tween(450, t => ring.scale.setScalar(2.4 - 1.4 * t)); line(D.L, .17, .042, C.ink, path); await st.tween(900, () => {}); if (!await live(own)) return false; ring.visible = false;
+    say('s0', 'The agent can now <b>follow this path</b>, although no forward prediction had reached the goal.'); tf.set([]); tb.set([]); S.la.show(false);
+    for (let i = 1; i < D.L.length; i++) { const a = D.L[i - 1], q = D.L[i]; await st.tween(60 + 260 * dist(a, q), t => { if (own === job) S.agent.position.set(...P([a[0] + (q[0] - a[0]) * t, a[1] + (q[1] - a[1]) * t], .19)); }, t => t); if (!await live(own)) return false; } S.la.show(false);
+    await st.tween(1900, () => {}); return own === job;
+  };
+  const play = async () => { const own = ++job; while (await live(own)) { [S.start, S.goal] = EX[turn++ % EX.length].map(p => [...p]); if (!await show(own)) return; } };
+  S.moved = () => { job++; wipe(); }; S.dropped = async () => { const own = ++job; while (await live(own)) { const a = [...S.start], b = [...S.goal]; if (!await show(own)) return; S.start = a; S.goal = b; } };
+  if (calm) $('#play0').remove(); else $('#play0').onclick = e => { on = !on; e.target.textContent = on ? 'Pause' : 'Play'; }; st.o.ready = play;
 }
 { const F = planner('f2', 's2'); $('#run2').onclick = () => F.run(); $('#new2').onclick = () => { F.S.random(); F.S.dropped(); }; }
 { const F = planner('f5', 's5', 'both'); let init = true; choose('mode5', m => { if (init) { init = false; return; } F.set(m); }, 'both'); $('#run5').onclick = () => F.run(); $('#new5').onclick = () => { F.S.random(); F.S.dropped(); }; $('#all5').onclick = () => F.all(); }

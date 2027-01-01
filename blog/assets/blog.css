@@ -48,3 +48,5 @@ footer{border-top:1px solid var(--line);padding:26px 24px 44px;text-align:center
 @media(max-width:620px){.eq{font-size:18.5px}.eq>div{gap:12px 5px}.eq .tm>small{font-size:13px}}
 
 .mail{color:var(--blue);font-weight:700}
+
+.hero{margin-top:0}.hero .ui{flex-wrap:nowrap;justify-content:space-between}.hero .say{min-height:3em;flex:1 1 auto}

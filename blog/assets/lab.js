@@ -52,7 +52,7 @@ export class Stage {
       if (!this.seen) return;
       this.ctl?.update(); for (const t of [...this.tweens]) t(now); for (const t of this.ticks) if (t(dt, now) !== false) this.need = true;
       if (this.need) { this.need = false; this.gl.render(this.scene, this.cam); this.place(); this.idle = 0; } else this.idle = (this.idle || 0) + 1;
-      if (this.tweens.size || this.ticks.size || this.need || this.idle < 40) this.raf = requestAnimationFrame(f);
+      if (!this.raf && (this.tweens.size || this.ticks.size || this.need || this.idle < 40)) this.raf = requestAnimationFrame(f);
     }; this.raf = requestAnimationFrame(f);
   }
   tick(f) { this.ticks.add(f); this.dirty(); return () => this.ticks.delete(f); }
